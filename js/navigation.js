@@ -14,6 +14,7 @@ import { api } from "./api.js";
     "nav-notifikasi": "notifikasi.html",
     "nav-profil": "profil.html",
     btnAvatar: "profil.html",
+    btnMsg: "pesan.html",
     btnSettings: "profil.html",
     cardProfil: "profil.html",
     menuSigap: "sigap.html",
@@ -161,7 +162,44 @@ import { api } from "./api.js";
     true,
   );
 
+  function enableMenuSearch() {
+    const search = document.querySelector("#searchInput, #sigapMenuSearch, #topSearch");
+    if (!search) return;
+    let options = document.getElementById(search.getAttribute("list"));
+    if (!options) {
+      options = document.createElement("datalist");
+      options.id = "dashboardMenuOptions";
+      search.setAttribute("list", options.id);
+      search.after(options);
+    }
+    const entries = () => [
+      ...Array.from(document.querySelectorAll("#sidebar .sidebar-nav-item[id]"))
+        .filter(link => link.id !== "nav-logout" && !link.hidden && link.style.display !== "none")
+        .map(link => ({ label: link.textContent.trim(), path: link.getAttribute("href") })),
+      { label: "Pesan", path: "pesan.html" },
+    ];
+    search.addEventListener("focus", () => {
+      options.replaceChildren(...entries().map(item => new Option(item.label)));
+    });
+    search.addEventListener("input", () => search.setCustomValidity(""));
+    search.addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+      const query = search.value.trim().toLocaleLowerCase("id-ID");
+      if (!query) return;
+      event.preventDefault();
+      const matches = entries().filter(item => item.label.toLocaleLowerCase("id-ID").includes(query));
+      const match = matches.find(item => item.label.toLocaleLowerCase("id-ID") === query) ??
+        (matches.length === 1 ? matches[0] : null);
+      if (match) location.assign(match.path);
+      else {
+        search.setCustomValidity(matches.length ? "Pilih salah satu menu dari saran." : "Menu tidak ditemukan.");
+        search.reportValidity();
+      }
+    });
+  }
+
   syncLinksAndActiveState();
+  enableMenuSearch();
   window.addEventListener("pageshow", refresh);
   window.addEventListener("focus", refresh);
 

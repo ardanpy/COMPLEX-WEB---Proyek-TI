@@ -6,11 +6,12 @@ const pages = {
   "kebersihan.html": () => import("./kebersihan.js"),
   "fasilitas.html": () => import("./fasilitas.js"),
   "komunitas.html": () => import("./komunitas.js"),
+  "pesan.html": () => import("./pesan.js"),
   "profil.html": () => import("./profil.js"),
   "sigap.html": () => import("./sigap.js"),
   "keamanan.html": () => import("./keamanan.js"),
 };
-const securityPages = new Set(["keamanan.html", "profil.html", "sigap.html", "notifikasi.html"]);
+const securityPages = new Set(["keamanan.html", "profil.html", "sigap.html", "notifikasi.html", "pesan.html"]);
 const page = location.pathname.split("/").pop();
 
 async function request(path, { method = "GET", body } = {}) {

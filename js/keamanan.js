@@ -221,35 +221,6 @@
   $("category").onchange = renderReports;
   $("reportSearch").oninput = renderReports;
 
-  // PENCARIAN MENU PADA TOPBAR
-
-  const menuLinks = [...document.querySelectorAll(".sidebar-nav a[href]")];
-  const menuOptions = $("securityMenuOptions");
-
-  for (const link of menuLinks) {
-    const name = link.textContent.trim();
-    menuOptions.append(new Option(name, name));
-  }
-
-  $("topSearch").addEventListener("keydown", event => {
-    if (event.key !== "Enter" || event.isComposing) return;
-    event.preventDefault();
-
-    const query = $("topSearch").value.trim().toLocaleLowerCase("id-ID");
-    if (!query) return;
-
-    const name = link => link.textContent.trim().toLocaleLowerCase("id-ID");
-    const exact = menuLinks.find(link => name(link) === query);
-    const matches = menuLinks.filter(link => name(link).includes(query));
-    const destination = exact || (matches.length === 1 ? matches[0] : null);
-
-    if (destination) {
-      window.location.assign(destination.href);
-    } else {
-      toast("Pilih nama menu dari daftar, lalu tekan Enter.");
-    }
-  });
-
   // ABSENSI DAN RIWAYAT PER PROFIL
 
   let openedShift = null;

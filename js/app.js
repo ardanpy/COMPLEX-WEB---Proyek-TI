@@ -210,16 +210,3 @@ document.addEventListener('keydown', function(e) {
     }
   }
 });
-
-// =====================================================
-// SEARCH (DEMO)
-// =====================================================
-
-const searchInput = document.getElementById('searchInput');
-if (searchInput) {
-  searchInput.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' && this.value.trim()) {
-      showToast(`Pencarian "${this.value.trim()}" belum tersedia. Fitur pencarian akan dikembangkan.`, 'info');
-    }
-  });
-}

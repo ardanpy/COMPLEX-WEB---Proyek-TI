@@ -40,3 +40,8 @@
 .local-dialog .link-btn {
   margin-top: 10px;
 }
+
+.auth-form-panel [hidden] { display: none !important; }
+
+.auth-form-panel #guestHistory, .auth-form-panel #guestNews { margin-block: 14px; }
+.auth-form-panel #guestNewsList article + article { margin-top: 8px; }

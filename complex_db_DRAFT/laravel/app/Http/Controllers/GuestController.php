@@ -44,15 +44,19 @@ class GuestController extends Controller
         if (!$h) return $this->err('no_session', 401);
         $name = $this->clean($r->input('name'), 100); $address = $this->clean($r->input('address'), 200); $purpose = $this->clean($r->input('purpose'), 300);
         $house = $this->clean($r->input('house'), 10); $blockId = filter_var($r->input('block_id'), FILTER_VALIDATE_INT);
-        if ($name === '' || $address === '' || $purpose === '' || $house === '' || $blockId === false) {
+        if ($name === '' || $address === '' || $purpose === '' || $house === '' || $blockId === false || $blockId < 1 || $blockId > 32767) {
             return response()->json(['error' => 'Lengkapi nama, alamat, blok/rumah tujuan, dan keperluan.'], 400);
         }
         $start = null;
         if ($r->filled('visit_start')) { try { $start = (new \DateTimeImmutable((string) $r->input('visit_start')))->format(DATE_ATOM); } catch (\Throwable) {} }
-        $row = Db::tx(fn () => Database::selectOne(
-            "select * from fn_guest_report_create(decode(?, 'hex'), ?, ?, ?::smallint, ?, ?, ?, ?, ?, ?::timestamptz, ?::inet)",
-            [$h, $name, $address, $blockId, $house, $this->clean($r->input('host_name'), 100), $purpose,
-             preg_replace('/\D/', '', $this->clean($r->input('phone'), 15)), $this->clean($r->input('plate'), 12), $start, $r->ip()]));
+        $row = Db::tx(function () use ($r, $h, $name, $address, $blockId, $house, $purpose, $start) {
+            // Serialize report creation across tabs sharing this guest session.
+            Database::select('select pg_advisory_xact_lock(hashtextextended(?::text, 15290))', [$h]);
+            return Database::selectOne(
+                "select * from fn_guest_report_create(decode(?, 'hex'), ?, ?, ?::smallint, ?, ?, ?, ?, ?, ?::timestamptz, ?::inet)",
+                [$h, $name, $address, $blockId, $house, $this->clean($r->input('host_name'), 100), $purpose,
+                 preg_replace('/\D/', '', $this->clean($r->input('phone'), 20)), $this->clean($r->input('plate'), 12), $start, $r->ip()]);
+        });
         if ($row->result !== 'ok') return $this->err($row->result, $row->result === 'limit' ? 429 : ($row->result === 'no_session' ? 401 : 400));
         return response()->json(['ok' => true, 'id' => $row->visit_id]);
     }

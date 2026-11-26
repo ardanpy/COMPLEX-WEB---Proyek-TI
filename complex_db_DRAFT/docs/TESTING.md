@@ -2,7 +2,7 @@
 
 ## Serah terima QA Laravel
 
-Gunakan branch lokal `setup/complex-laravel-lokal`. Untuk skema yang baru, jalankan migrasi standar dengan `DEV=accounts` pada database QA kosong. Untuk database yang sudah memakai skema 13, jalankan [migrasi 14](../db/14_dashboard_integration.sql) sebagai pemilik database dengan `psql -v ON_ERROR_STOP=1 -f complex_db_DRAFT/db/14_dashboard_integration.sql`.
+Gunakan branch lokal `setup/complex-laravel-lokal`. Untuk skema yang baru, jalankan migrasi standar dengan `DEV=accounts` pada database QA kosong. Untuk database yang sudah berjalan, terapkan [migrasi 14](../db/14_dashboard_integration.sql) jika belum terpasang, lalu [migrasi 15](../db/15_direct_messages.sql) sebagai pemilik database. Gunakan `psql -v ON_ERROR_STOP=1 -f` dengan path masing-masing berkas.
 
 Pada Mac yang sudah disiapkan, jalankan server Laravel dari root worktree.
 
@@ -23,17 +23,19 @@ Buka [halaman login lokal](http://127.0.0.1:8000/index.html) dengan [akun uji](S
 | Notifikasi | Lihat notifikasi dari transaksi nyata, ganti kategori, tandai dibaca, lalu cek perubahan pada badge. |
 | Profil dan iuran | Ubah nama, unggah foto, periksa riwayat, dan ubah password. Unggah bukti iuran sebagai warga dan verifikasi sebagai admin. |
 | SIGAP | Tutup dialog untuk membatalkan sebelum pengiriman. Kirim satu peringatan demo, cek pencegahan duplikasi, dan selesaikan dari akun Satpam. |
-| Keamanan dan tamu | Absen masuk dan pulang dengan foto sebagai Satpam. Buat dan akhiri kunjungan melalui API tamu, lalu cek perubahan daftar pada halaman Keamanan. |
+| Keamanan | Absen masuk dan pulang dengan foto sebagai Satpam, lalu cek jadwal petugas. |
+| Lapor Tamu | Mulai dari halaman login. Isi laporan, muat ulang, lalu akhiri atau batalkan dari browser. Periksa riwayat, pengumuman publik, privasi sesi, dan daftar tamu aktif di halaman Keamanan. |
+| Pesan | Cari penerima dari dua akun warga, kirim dan balas pesan, buka dari notifikasi, lalu periksa tanda baca. Periksa bahwa admin di luar percakapan tidak memperoleh isi pesan dan Satpam bisa membuka halaman Pesan. |
 
 ### Hasil praserah terima
 
-- Chromium dan Laravel pada PostgreSQL demo terpisah lulus 11 skenario. Tes memakai dua akun warga, satu admin, satu Satpam, dan satu sesi tamu.
+- Chromium dan Laravel pada PostgreSQL demo terpisah lulus 13 skenario. Tes memakai dua akun warga, satu admin, satu Satpam, dan dua sesi tamu.
 - Regresi PostgreSQL lulus 214 pemeriksaan skema, 73 pemeriksaan Satpam, dan 29 pemeriksaan kasus keamanan opsional. PHPUnit lulus 3 tes dengan 9 asersi.
-- Runtime Laravel lokal sudah memakai migrasi 14. Halaman dan JavaScript Komunitas serta Profil merespons HTTP 200. Enam rute data yang diperiksa merespons HTTP 401 tanpa sesi.
+- Runtime Laravel lokal sudah memakai migrasi 15. Halaman dan JavaScript Pesan serta Lapor Tamu merespons HTTP 200. Rute data Pesan dan riwayat tamu memerlukan sesi yang sesuai.
 
 ### Menjalankan browser end-to-end
 
-Buat database demo terpisah dengan `DEV=accounts` dan jalankan [fixture browser](../tests/dashboard_fixture.sql) sebagai pemilik database. Fixture mengaktifkan Sari dan menyediakan dua tagihan serta empat acara. Arahkan `DB_URL` Laravel ke database itu, gunakan penyimpanan berkas terpisah, dan set `ALLOWED_ORIGIN` sama dengan alamat server QA.
+Buat database demo terpisah dengan `DEV=accounts` dan jalankan [fixture browser](../tests/dashboard_fixture.sql) sebagai pemilik database. Fixture mengaktifkan Sari dan menyediakan dua tagihan, empat acara, serta pengumuman publik dan internal. Arahkan `DB_URL` Laravel ke database itu, gunakan penyimpanan berkas terpisah, dan set `ALLOWED_ORIGIN` sama dengan alamat server QA.
 
 Tes memerlukan Node.js dan Playwright dengan Chromium. Jika Playwright dipasang di lokasi terpisah, isi `COMPLEX_PLAYWRIGHT_MODULE` dengan path paket. `COMPLEX_CHROME_BIN` dapat menunjuk ke Chrome lokal. Dari root worktree, jalankan perintah berikut dengan port server QA.
 
@@ -43,7 +45,7 @@ COMPLEX_QA_URL=http://127.0.0.1:8013 COMPLEX_QA_DEMO=1 node complex_db_DRAFT/tes
 
 Pakai database demo baru untuk setiap eksekusi karena tes mengubah status tagihan, laporan, dan password. Tes memberi jeda agar akun yang berbagi satu IP tidak melampaui batas permintaan dalam satu menit.
 
-Gunakan formulir login untuk uji OTP. Pada runtime lokal `MAIL_MAILER=log`, OTP masuk ke log Laravel. Tombol Pesan di beberapa halaman masih menampilkan placeholder UI. Alur kunjungan anonim tersedia melalui endpoint `/guest/*`, dengan daftar kunjungan pada halaman Keamanan.
+Gunakan formulir login untuk uji OTP. Pada runtime lokal `MAIL_MAILER=log`, OTP masuk ke log Laravel.
 
 ## Menjalankan tes database di lokal
 

@@ -14,4 +14,9 @@ SELECT 'Agenda QA ' || event_number, 'Balai warga', now() + event_number * inter
 FROM users u CROSS JOIN generate_series(1, 4) AS event_number
 WHERE u.email = 'admin@complex.test';
 
+INSERT INTO announcements (title, body, category, created_by)
+SELECT 'Pengumuman publik QA', 'Informasi untuk pengunjung.', 'komplek', id FROM users WHERE email = 'admin@complex.test';
+INSERT INTO announcements (title, body, category, created_by)
+SELECT 'Pengumuman internal QA', 'Informasi untuk akun berizin.', 'pengurus', id FROM users WHERE email = 'admin@complex.test';
+
 COMMIT;

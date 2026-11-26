@@ -7,6 +7,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GuestController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\SecurityController;
 use Illuminate\Support\Facades\Route;
 
@@ -100,4 +101,12 @@ Route::middleware('session.auth:admin')->group(function () {
     Route::patch('/reports/{id}', [DashboardController::class, 'updateReport'])->whereUuid('id');
     Route::put('/cleaning/schedule/{id}', [DashboardController::class, 'updateSchedule'])->whereNumber('id');
     Route::patch('/admin/dues/proofs/{id}', [ProfileController::class, 'reviewProof'])->whereUuid('id');
+});
+
+Route::middleware('session.auth')->prefix('messages')->group(function () {
+    Route::get('/', [MessageController::class, 'inbox']);
+    Route::get('/contacts', [MessageController::class, 'contacts']);
+    Route::get('/{contact}', [MessageController::class, 'thread'])->whereUuid('contact');
+    Route::post('/{contact}', [MessageController::class, 'send'])->whereUuid('contact');
+    Route::post('/{contact}/read', [MessageController::class, 'read'])->whereUuid('contact');
 });

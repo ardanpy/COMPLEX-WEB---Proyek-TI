@@ -191,6 +191,7 @@ async function main() {
 
     // Keempat konteks browser memakai satu IP dan berbagi jendela batas global Laravel.
     await new Promise(resolve => setTimeout(resolve, Math.max(0, 62000 - (Date.now() - rateWindowStart))));
+    const secondWindowStart = Date.now();
     await visit(budi, "/profil.html");
     await budi.waitForFunction(() => document.querySelector("#profileNama").value.length > 0);
     const profileName = "Budi Pemeriksa " + run;
@@ -254,22 +255,93 @@ async function main() {
     assert.equal((await security.request.get(photo)).status(), 200);
     assert.equal((await budi.request.get(photo)).status(), 403);
     await waitForText(security, "#scheduleLabel", "JADWAL PETUGAS");
+    console.log("PASS Keamanan, absensi foto dan jadwal petugas");
+
     const guest = await browser.newContext({ baseURL: origin });
     const guestPage = await guest.newPage();
-    const blocks = (await api(budi, "/blocks")).blocks;
-    await api(guestPage, "/guest/start", { method: "POST", data: {}, csrf: false });
-    await api(guestPage, "/guest/home");
+    guestPage.on("pageerror", error => errors.push(error.message));
+    await guestPage.goto("/index.html");
+    await guestPage.locator("#btnGuestStart").click();
+    await guestPage.waitForURL("**/tamu.html");
+    await waitForText(guestPage, "#guestNewsList", "Pengumuman publik QA");
+    assert.ok(!(await guestPage.locator("#guestNewsList").innerText()).includes("Pengumuman internal QA"));
     const guestName = "Tamu QA " + run;
-    const visitId = (await api(guestPage, "/guest/report", { method: "POST", csrf: false,
-      data: { name: guestName, address: "Tangerang", purpose: "Kunjungan keluarga", block_id: blocks[0].id, house: "52" },
-    })).id;
+    async function submitGuest(name) {
+      await guestPage.locator("#guestName").fill(name);
+      await guestPage.locator("#guestAddress").fill("Tangerang");
+      await guestPage.locator("#guestBlock").selectOption({ label: "Jati 1" });
+      await guestPage.locator("#guestHouse").fill("52");
+      await guestPage.locator("#guestPurpose").fill("Kunjungan keluarga");
+      await guestPage.locator("#guestPlate").fill("B 1234 QA");
+      await guestPage.locator("#btnGuestSubmit").click();
+      await guestPage.locator("#guestActive").waitFor();
+    }
+    await submitGuest(guestName);
+    await guestPage.reload();
+    await waitForText(guestPage, "#guestActiveInfo", "Jati 1 No. 52");
+    const visitId = (await api(guestPage, "/guest/home")).my_reports[0].id;
+    const other = await browser.newContext({ baseURL: origin });
+    const stranger = await other.newPage();
+    await stranger.goto("/tamu.html");
+    await stranger.locator("#guestForm").waitFor();
+    assert.equal((await api(stranger, "/guest/home")).my_reports.length, 0);
+    await api(stranger, "/guest/report/" + visitId + "/end", { method: "POST",
+      data: { status: "selesai" }, status: 404, csrf: false });
+    await other.close();
     await security.reload();
     await waitForText(security, "#guestList", guestName);
-    await api(guestPage, "/guest/report/" + visitId + "/end", { method: "POST", data: { status: "selesai" }, csrf: false });
+    await guestPage.locator("#btnGuestEnd").click();
+    await waitForText(guestPage, "#guestHistoryList", "Selesai");
     await security.reload();
-    await security.locator("#guestList").filter({ hasText: /Tidak ada tamu aktif/ }).waitFor();
+    await waitForText(security, "#guestList", "Tidak ada tamu aktif");
+    await submitGuest(guestName + " dibatalkan");
+    await guestPage.locator("#btnGuestCancel").click();
+    await waitForText(guestPage, "#guestHistoryList", "Dibatalkan");
+    await guestPage.locator("#btnGuestToLogin").click();
+    await guestPage.waitForURL("**/index.html");
     await guest.close();
-    console.log("PASS Keamanan, absensi foto, jadwal dan daftar tamu");
+    console.log("PASS Tamu dari browser, riwayat, selesai, batal, isolasi sesi dan daftar Satpam");
+
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, 62000 - (Date.now() - secondWindowStart))));
+    await budi.locator("#btnMsg").click();
+    await budi.waitForURL("**/pesan.html");
+    await budi.waitForFunction(() => window.CX?.ready);
+    await budi.locator("#messageContactSearch").fill("Sari");
+    await budi.locator("#contactSearchForm button").click();
+    await budi.locator("#messageContacts").getByRole("button", { name: /Sari Wulandari/ }).click();
+    const privateMessage = "Pesan privat <b>QA</b> " + run;
+    await budi.locator("#messageBody").fill(privateMessage);
+    await budi.locator("#messageSend").click();
+    await waitForText(budi, "#messageList", privateMessage);
+    assert.equal(await budi.locator("#messageList b").count(), 0);
+    const budiId = (await api(budi, "/auth/me")).id;
+    const sariId = (await api(sari, "/auth/me")).id;
+    assert.equal((await api(admin, "/messages/" + budiId)).messages.length, 0);
+    const outsideRead = await api(admin, "/messages/" + budiId + "/read", { method: "POST", data: { through: 999999 } });
+    assert.equal(outsideRead.updated, 0);
+    await api(sari, "/messages/" + budiId, { method: "POST", status: 403, csrf: false, data: { body: "uji" } });
+    assert.equal((await api(sari, "/messages")).conversations.find(item => item.id === budiId).unread, 1);
+    await visit(sari, "/notifikasi.html");
+    await sari.locator("[data-category=Sistem]").click();
+    await sari.locator("#notificationList button").filter({ hasText: "Pesan baru" }).click();
+    await sari.waitForURL("**/pesan.html?dengan=*");
+    await waitForText(sari, "#messageList", privateMessage);
+    await sari.waitForFunction(() => document.querySelector("#conversationList").textContent.includes("Budi") &&
+      !document.querySelector("#conversationList").textContent.includes("belum dibaca"));
+    const reply = "Balasan QA " + run;
+    await sari.locator("#messageBody").fill(reply);
+    await sari.locator("#messageSend").click();
+    await waitForText(sari, "#messageList", reply);
+    await visit(budi, "/pesan.html?dengan=" + sariId);
+    await waitForText(budi, "#messageList", reply);
+    await waitForText(budi, "#messageList .message-outgoing", "Dibaca");
+    await security.locator("#btnMsg").click();
+    await security.waitForURL("**/pesan.html");
+    await security.waitForFunction(() => window.CX?.user.role === "security");
+    await security.locator("#searchInput").fill("Keamanan");
+    await security.locator("#searchInput").press("Enter");
+    await security.waitForURL("**/keamanan.html");
+    console.log("PASS Pesan, pencarian penerima, balasan, notifikasi, tanda baca dan privasi");
 
     await visit(sari, "/profil.html");
     await sari.locator("#btnUbahPassword").click();

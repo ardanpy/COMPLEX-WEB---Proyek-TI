@@ -24,6 +24,6 @@ Database: `DB=complex DEV=accounts ./scripts/migrate.sh` lalu `ALTER ROLE comple
 
 ## Modul dashboard
 
-Lapor, Kebersihan, Fasilitas, Keamanan, SIGAP, Notifikasi, Komunitas, Profil, dan iuran memakai rute Laravel di [routes/api.php](routes/api.php). Skema baru memakai migrasi 01–14. Untuk pemasangan skema 13 yang sudah berjalan, terapkan [migrasi 14](../db/14_dashboard_integration.sql) sebagai pemilik database sebelum memperbarui aplikasi.
+Lapor, Kebersihan, Fasilitas, Keamanan, SIGAP, Notifikasi, Komunitas, Profil, iuran, Pesan, dan Lapor Tamu memakai rute Laravel di [routes/api.php](routes/api.php). Skema baru memakai migrasi 01–15. Untuk database yang sudah berjalan, terapkan [migrasi 14](../db/14_dashboard_integration.sql) jika belum terpasang, lalu jalankan [migrasi 15](../db/15_direct_messages.sql) sebagai pemilik database sebelum memperbarui aplikasi.
 
 Lihat [skenario dan cara menjalankan pengujian QA](../docs/TESTING.md#serah-terima-qa-laravel).
