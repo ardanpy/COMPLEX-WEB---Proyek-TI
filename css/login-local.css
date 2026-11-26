@@ -27,15 +27,8 @@
   background: rgba(15, 35, 60, .45);
 }
 
-.local-dialog output {
-  display: block;
-  background: #edf3fb;
-  padding: 12px;
-  margin: 14px 0;
-  border-radius: 8px;
-  font-family: monospace;
-  overflow-wrap: anywhere;
-  user-select: all;
+.local-dialog [hidden] {
+  display: none !important;
 }
 
 .local-dialog .form-label {

@@ -67,43 +67,11 @@
             <p class="auth-greeting">Hai, Selamat Datang 👋</p>
             <h2 class="auth-title">Login</h2>
             <p class="local-hint">
-              Masuk dengan akun yang sudah kamu buat di halaman Daftar.
+              Masuk dengan akun yang dibuat oleh admin kompleks.
             </p>
           </div>
 
           <form id="loginForm" class="auth-form" method="post">
-            <div class="form-group" id="fg-nama">
-              <label for="loginNama" class="form-label">
-                Nama Lengkap <span class="required-mark">*</span>
-              </label>
-              <input
-                type="text"
-                id="loginNama"
-                name="namaLengkap"
-                class="form-input"
-                placeholder="Masukkan nama lengkap Anda"
-                autocomplete="name"
-                required
-              />
-              <span class="form-error" id="err-nama"></span>
-            </div>
-
-            <div class="form-group" id="fg-telp">
-              <label for="loginTelp" class="form-label">
-                Nomor Telepon <span class="required-mark">*</span>
-              </label>
-              <input
-                type="tel"
-                id="loginTelp"
-                name="nomorTelepon"
-                class="form-input"
-                placeholder="08xxxxxxxxxx"
-                autocomplete="tel"
-                required
-              />
-              <span class="form-error" id="err-telp"></span>
-            </div>
-
             <div class="form-group" id="fg-email">
               <label for="loginEmail" class="form-label">
                 Email <span class="required-mark">*</span>
@@ -118,46 +86,6 @@
                 required
               />
               <span class="form-error" id="err-email"></span>
-            </div>
-
-            <div class="form-row-two">
-              <div class="form-group form-group-flex" id="fg-blok">
-                <label for="loginBlok" class="form-label">
-                  Blok <span class="required-mark">*</span>
-                </label>
-                <select
-                  id="loginBlok"
-                  name="blok"
-                  class="form-input form-select"
-                  required
-                >
-                  <option value="">-- Pilih Blok --</option>
-                  <option value="Jati 1">Jati 1</option>
-                  <option value="Jati 2">Jati 2</option>
-                  <option value="Jati 3">Jati 3</option>
-                  <option value="Jati 4">Jati 4</option>
-                  <option value="Jati 5">Jati 5</option>
-                  <option value="Jati 6">Jati 6</option>
-                  <option value="Jati 7">Jati 7</option>
-                </select>
-                <span class="form-error" id="err-blok"></span>
-              </div>
-
-              <div class="form-group form-group-flex" id="fg-norumah">
-                <label for="loginNoRumah" class="form-label">
-                  No. Rumah <span class="required-mark">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="loginNoRumah"
-                  name="noRumah"
-                  class="form-input"
-                  placeholder="Contoh: 52"
-                  autocomplete="off"
-                  required
-                />
-                <span class="form-error" id="err-norumah"></span>
-              </div>
             </div>
 
             <div class="form-group" id="fg-pass">
@@ -222,92 +150,37 @@
             </button>
           </form>
 
-          <details id="signupRecovery" class="local-hint" hidden>
-            <summary>Lihat kode pemulihan akun baru</summary>
-            <p>
-              Simpan kode ini jika ingin menggunakan Lupa Password di browser
-              ini.
-            </p>
-            <output id="signupRecoveryCode"></output>
-          </details>
-
-          <p class="auth-switch-text">
-            Belum punya akun?
-            <a href="daftar.html" class="link-accent" id="linkDaftar">Daftar</a>
-          </p>
-
-          <div class="sigap-divider-line"></div>
-          <button
-            type="button"
-            class="btn btn-sigap-login"
-            id="btnSigapLogin"
-            onclick="window.location.href = 'sigap.html'"
-          >
-            🚨 SIGAP
-          </button>
         </div>
       </div>
     </div>
 
-    <dialog id="resetDialog" class="local-dialog" aria-labelledby="resetTitle">
-      <h2 id="resetTitle">Lupa password</h2>
-      <p>
-        Masukkan email dan kode pemulihan yang kamu simpan saat pertama masuk.
-      </p>
-
-      <form id="resetForm" class="auth-form">
-        <label class="form-label" for="resetEmail">
+    <dialog id="otpDialog" class="local-dialog" aria-labelledby="otpTitle">
+      <h2 id="otpTitle">Verifikasi akun</h2>
+      <form id="otpForm" class="auth-form" method="dialog">
+        <label class="form-label">
           Email
-          <input
-            class="form-input"
-            id="resetEmail"
-            type="email"
-            autocomplete="email"
-            required
-          />
+          <input class="form-input" id="otpEmail" type="email" autocomplete="email" required />
         </label>
-
-        <label class="form-label" for="resetKey">
-          Kode pemulihan
-          <input
-            class="form-input"
-            id="resetKey"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            required
-          />
+        <label class="form-label" id="otpCodeField" hidden>
+          Kode OTP dari email
+          <input class="form-input" id="otpCode" inputmode="numeric" autocomplete="one-time-code"
+            pattern="[0-9]{6}" maxlength="6" disabled required />
         </label>
-
-        <label class="form-label" for="resetPass">
-          Password baru
-          <input
-            class="form-input"
-            id="resetPass"
-            type="password"
-            autocomplete="new-password"
-            required
-          />
-        </label>
-
-        <label class="form-label" for="resetAgain">
-          Ulangi password baru
-          <input
-            class="form-input"
-            id="resetAgain"
-            type="password"
-            autocomplete="new-password"
-            required
-          />
-        </label>
-
-        <p id="resetMessage" role="status"></p>
-        <button type="submit" class="btn btn-primary btn-block" id="resetSave">
-          Simpan password baru
-        </button>
-        <button type="button" class="link-btn" id="resetClose">
-          Kembali ke login
-        </button>
+        <div id="newPasswordFields" hidden>
+          <label class="form-label">
+            Password baru
+            <input class="form-input" id="newPassword" type="password" autocomplete="new-password"
+              minlength="12" disabled required />
+          </label>
+          <label class="form-label">
+            Ulangi password baru
+            <input class="form-input" id="confirmPassword" type="password" autocomplete="new-password"
+              minlength="12" disabled required />
+          </label>
+        </div>
+        <p id="otpMessage" role="status"></p>
+        <button type="submit" class="btn btn-primary btn-block" id="otpSubmit">Lanjut</button>
+        <button type="button" class="link-btn" id="otpClose">Kembali ke login</button>
       </form>
     </dialog>
 
@@ -319,6 +192,6 @@
     ></div>
 
     <script src="js/app.js"></script>
-    <script src="js/login.js" defer></script>
+    <script type="module" src="js/login.js"></script>
   </body>
 </html>
