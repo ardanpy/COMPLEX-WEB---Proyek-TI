@@ -1,4 +1,5 @@
-import { api, clearCsrf } from "./api.js";
+import { api } from "./api.js";
+import { goToLogin } from "./logout.js";
 
 const byId = id => document.getElementById(id);
 const status = byId("homeStatus");
@@ -10,11 +11,6 @@ const dateFormat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
   timeZone: "Asia/Jakarta",
 });
-
-function goToLogin() {
-  clearCsrf();
-  location.replace("index.html");
-}
 
 function renderEvents(events) {
   const container = byId("events");
@@ -69,24 +65,6 @@ async function loadHome() {
     else status.textContent = error.message;
   }
 }
-
-const logout = byId("nav-logout");
-logout.addEventListener("click", async event => {
-  event.preventDefault();
-  if (logout.getAttribute("aria-disabled") === "true") return;
-  logout.setAttribute("aria-disabled", "true");
-  try {
-    await api("/auth/logout", { body: {}, csrf: true });
-    goToLogin();
-  } catch (error) {
-    if (error.status === 401) goToLogin();
-    else if (error.status === 403) {
-      status.textContent = "Buka tab tempat kamu login untuk keluar, atau login ulang di tab ini.";
-    } else status.textContent = error.message;
-  } finally {
-    logout.removeAttribute("aria-disabled");
-  }
-});
 
 window.addEventListener("pageshow", event => {
   if (event.persisted) {

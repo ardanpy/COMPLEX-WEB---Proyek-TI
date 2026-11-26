@@ -23,5 +23,5 @@ Database: `DB=complex DEV=accounts ./scripts/migrate.sh` lalu `ALTER ROLE comple
 - Satpam mengubah status laporan hanya lewat `fn_security_set_report_status`.
 
 ## Status
-Ditulis tanpa bisa dijalankan (lingkungan penulis tanpa PHP/Composer/PostgreSQL): **belum diuji sama sekali**. Berkas di `tests/Unit` hanya menguji fungsi murni.
+Alur login, OTP, beranda, admin, Satpam, dan tamu sudah diuji melalui Laravel lokal. Lihat [hasil prapengujian dan skenario QA](../docs/TESTING.md#serah-terima-qa-laravel). Berkas di `tests/Unit` menguji fungsi murni.
 Endpoint: `../backend/docs/API.md` (+ `PATCH /security/reports/{id}/status`, `GET /admin/report-log`). Belum ada: modul warga (lapor, kebersihan, fasilitas, iuran), komunitas, pengumuman/acara, notifikasi, SIGAP, foto profil.
