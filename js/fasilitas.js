@@ -1,23 +1,19 @@
-/* COMPLEX — Fasilitas
-   Pengajuan disimpan lokal dan dikirim ke pusat notifikasi yang sudah ada. */
+/* COMPLEX — Peminjaman fasilitas */
 (function () {
   "use strict";
 
-  var REQUEST_KEY = "cx_facility_requests_v1";
+  var requests = [];
   var serviceConfig = {
     ambulans: {
       title: "Peminjaman Ambulans",
-      notificationTitle: "Pengajuan ambulans baru",
       description: "Lengkapi data kebutuhan ambulans.",
     },
     lapangan: {
       title: "Peminjaman Lapangan",
-      notificationTitle: "Pengajuan peminjaman lapangan baru",
       description: "Lengkapi jadwal dan tujuan penggunaan lapangan.",
     },
     mushola: {
       title: "Peminjaman Mushola",
-      notificationTitle: "Pengajuan peminjaman mushola baru",
       description: "Lengkapi jadwal dan tujuan penggunaan mushola.",
     },
   };
@@ -32,24 +28,26 @@
   var lastTrigger = null;
   var toastTimer = null;
 
-  function safeRead(key, fallback) {
-    try {
-      var raw = window.localStorage.getItem(key);
-      if (!raw) return fallback;
-      var value = JSON.parse(raw);
-      return value;
-    } catch (error) {
-      return fallback;
-    }
+  function isAdmin() {
+    return !!(window.CX && window.CX.isAdmin);
   }
 
-  function safeWrite(key, value) {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch (error) {
-      return false;
-    }
+  /* Data pemohon diisi dari sesi server supaya warga tidak mengetik ulang. */
+  function prefillApplicant(scope) {
+    var user = window.CX && window.CX.user;
+    if (!user) return;
+    var values = {
+      nama: user.name || "",
+      telepon: user.phone ? user.phone.replace(/^62/, "0") : "",
+      alamat:
+        user.block && user.house_number
+          ? user.block + " No. " + user.house_number
+          : "",
+    };
+    Object.keys(values).forEach(function (name) {
+      var field = scope.querySelector('[name="' + name + '"]');
+      if (field && !field.value) field.value = values[name];
+    });
   }
 
   function localDateString() {
@@ -294,6 +292,7 @@
     serviceInput.value = type;
     modal.hidden = false;
     document.body.classList.add("facility-modal-open");
+    prefillApplicant(fields);
     var first = fields.querySelector("input, select, textarea");
     if (first) first.focus();
   }
@@ -332,8 +331,43 @@
     }, 2800);
   }
 
+  /* Tombol keputusan: pengurus menyetujui atau menolak, pemohon membatalkan. */
+  function decisionButton(item, status, text) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "facility-request-status";
+    button.textContent = text;
+    button.addEventListener("click", function () {
+      var note = "";
+      if (status === "ditolak") {
+        note = window.prompt("Alasan penolakan untuk " + item.code + ":") || "";
+        if (!note.trim()) return;
+      }
+      button.disabled = true;
+      window.CX.api("/api/facility/requests/" + encodeURIComponent(item.id), {
+        method: "PATCH",
+        body: { status: status, note: note.trim() },
+      }).then(function (response) {
+        button.disabled = false;
+        if (!response.ok) {
+          showToast(
+            (response.data && response.data.error) ||
+              "Pengajuan gagal diperbarui.",
+          );
+          return;
+        }
+        requests = requests.map(function (row) {
+          return row.id === item.id ? response.data.request : row;
+        });
+        renderRequests();
+        showToast("Pengajuan " + item.code + ": " + response.data.request.status + ".");
+        if (window.ComplexNotifications) window.ComplexNotifications.refresh();
+      });
+    });
+    return button;
+  }
+
   function renderRequests() {
-    var requests = safeRead(REQUEST_KEY, []);
     if (!Array.isArray(requests) || !requests.length) {
       requestList.innerHTML =
         '<div class="facility-empty-state">' +
@@ -345,7 +379,7 @@
     }
 
     requestList.textContent = "";
-    requests.slice(0, 8).forEach(function (item) {
+    requests.slice(0, 20).forEach(function (item) {
       var row = document.createElement("article");
       row.className = "facility-request-item";
 
@@ -360,8 +394,10 @@
         formatDate(item.date) +
         " · " +
         (item.startTime || "Waktu belum dipilih") +
+        (item.endTime ? " sampai " + item.endTime : "") +
         " · " +
-        (item.applicant || "Warga");
+        (item.applicant || "Warga") +
+        (item.code ? " · " + item.code : "");
 
       main.appendChild(title);
       main.appendChild(detail);
@@ -372,55 +408,18 @@
 
       row.appendChild(main);
       row.appendChild(status);
+      if (item.status_raw === "menunggu_konfirmasi") {
+        if (isAdmin()) {
+          row.appendChild(decisionButton(item, "disetujui", "Setujui"));
+          row.appendChild(decisionButton(item, "ditolak", "Tolak"));
+        } else if (item.mine) {
+          row.appendChild(decisionButton(item, "dibatalkan", "Batalkan"));
+        }
+      }
       requestList.appendChild(row);
     });
   }
 
-  function addNotification(request) {
-    var config = serviceConfig[request.service];
-    var title = config.notificationTitle;
-    var description =
-      request.applicant +
-      " mengajukan " +
-      config.title.toLowerCase() +
-      " pada " +
-      formatDate(request.date) +
-      " pukul " +
-      request.startTime +
-      ". Status: menunggu konfirmasi pengurus.";
-
-    if (
-      window.ComplexNotifications &&
-      typeof window.ComplexNotifications.add === "function"
-    ) {
-      window.ComplexNotifications.add({
-        id: request.id,
-        category: "Sistem",
-        title: title,
-        description: description,
-        createdAt: request.createdAt,
-        read: false,
-        link: "notifikasi.html?kategori=Sistem",
-        sourceKey: "facility-request:" + request.id,
-      });
-      return true;
-    }
-
-    // Fallback penyimpanan dengan skema yang dibaca oleh pusat notifikasi COMPLEX.
-    var items = safeRead("cx_notifications_v1", []);
-    if (!Array.isArray(items)) items = [];
-    items.unshift({
-      id: request.id,
-      category: "Sistem",
-      title: title,
-      description: description,
-      createdAt: request.createdAt,
-      read: false,
-      link: "notifikasi.html?kategori=Sistem",
-      sourceKey: "facility-request:" + request.id,
-    });
-    return safeWrite("cx_notifications_v1", items.slice(0, 200));
-  }
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -448,52 +447,58 @@
       return;
     }
 
-    var now = new Date();
-    var requestId = "FAC-" + now.getTime().toString(36).toUpperCase();
-    var request = {
-      id: requestId,
-      service: type,
-      title: config.title,
-      applicant: values.nama,
-      phone: values.telepon,
-      address: values.alamat,
-      date: values.tanggal,
-      startTime: values.jamMulai,
-      endTime: values.jamSelesai || "",
-      details: values,
-      status: "Menunggu konfirmasi",
-      createdAt: now.toISOString(),
+    var payload = {
+      facility: type,
+      applicant_name: values.nama,
+      applicant_phone: values.telepon,
+      address_text: values.alamat,
+      use_date: values.tanggal,
+      start_time: values.jamMulai,
+      purpose: values.keperluan,
+      notes: values.catatan || "",
     };
-
-    var requests = safeRead(REQUEST_KEY, []);
-    if (!Array.isArray(requests)) requests = [];
-    requests.unshift(request);
-
-    if (!safeWrite(REQUEST_KEY, requests.slice(0, 100))) {
-      showToast(
-        "Penyimpanan browser tidak tersedia. Pengajuan belum dapat dicatat.",
-      );
-      return;
+    if (type === "ambulans") {
+      payload.pickup_location = values.penjemputan;
+      payload.destination = values.tujuan;
+      payload.patient_count = values.jumlahPasien;
+    } else {
+      payload.end_time = values.jamSelesai;
+      payload.participant_count = values.jumlahPeserta;
     }
 
-    if (!addNotification(request)) {
-      showToast(
-        "Pengajuan tersimpan, tetapi notifikasi gagal ditulis. Periksa penyimpanan browser.",
-      );
-      return;
-    }
+    var submit = form.querySelector("button[type=submit]");
+    if (submit) submit.disabled = true;
 
-    closeModal();
-    renderRequests();
-    document.getElementById("facilitySuccessText").textContent =
-      config.title +
-      " untuk " +
-      formatDate(request.date) +
-      " pukul " +
-      request.startTime +
-      " berhasil dicatat. Notifikasi sudah masuk ke tab Sistem.";
-    successModal.hidden = false;
-    document.body.classList.add("facility-modal-open");
+    window.CX.api("/api/facility/requests", {
+      method: "POST",
+      body: payload,
+    }).then(function (response) {
+      if (submit) submit.disabled = false;
+      if (!response.ok) {
+        showToast(
+          (response.data && response.data.error) ||
+            "Pengajuan gagal dikirim.",
+        );
+        return;
+      }
+      var request = response.data.request;
+      requests.unshift(request);
+      if (window.ComplexNotifications) window.ComplexNotifications.refresh();
+
+      closeModal();
+      renderRequests();
+      document.getElementById("facilitySuccessText").textContent =
+        config.title +
+        " untuk " +
+        formatDate(request.date) +
+        " pukul " +
+        request.startTime +
+        " tercatat dengan nomor " +
+        request.code +
+        ". Pengurus akan mengonfirmasi.";
+      successModal.hidden = false;
+      document.body.classList.add("facility-modal-open");
+    });
   });
 
   document.addEventListener("click", function (event) {
@@ -533,5 +538,23 @@
     });
   }
 
+  function loadRequests() {
+    var scope = isAdmin() ? "all" : "mine";
+    window.CX.api("/api/facility/requests?scope=" + scope).then(
+      function (response) {
+        if (!response.ok) {
+          showToast(
+            (response.data && response.data.error) ||
+              "Daftar pengajuan gagal dimuat.",
+          );
+          return;
+        }
+        requests = response.data.requests;
+        renderRequests();
+      },
+    );
+  }
+
   renderRequests();
+  loadRequests();
 })();

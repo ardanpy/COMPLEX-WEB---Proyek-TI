@@ -11,7 +11,7 @@ rm database/migrations/*.php                 # migrasi bawaan (users/cache/jobs)
 cp -r <repo>/complex_db_DRAFT/laravel/{bootstrap,config,routes,app,tests} .       # timpa
 cat <repo>/complex_db_DRAFT/laravel/.env.complex.example >> .env                  # lalu rapikan/ubah duplikat
 php artisan key:generate
-# php.ini: upload_max_filesize=6M, post_max_size=8M  (default 2M akan menolak foto absen)
+# php.ini untuk unggahan: upload_max_filesize=6M, post_max_size=24M
 php artisan serve
 ```
 Database: `DB=complex DEV=accounts ./scripts/migrate.sh` lalu `ALTER ROLE complex_app WITH LOGIN PASSWORD '...'`.
@@ -22,6 +22,8 @@ Database: `DB=complex DEV=accounts ./scripts/migrate.sh` lalu `ALTER ROLE comple
 - Hanya query terparameter (`?`). bytea dikirim sebagai hex + `decode(?, 'hex')`.
 - Satpam mengubah status laporan hanya lewat `fn_security_set_report_status`.
 
-## Status
-Alur login, OTP, beranda, admin, Satpam, dan tamu sudah diuji melalui Laravel lokal. Lihat [hasil prapengujian dan skenario QA](../docs/TESTING.md#serah-terima-qa-laravel). Berkas di `tests/Unit` menguji fungsi murni.
-Endpoint: `../backend/docs/API.md` (+ `PATCH /security/reports/{id}/status`, `GET /admin/report-log`). Belum ada: modul warga (lapor, kebersihan, fasilitas, iuran), komunitas, pengumuman/acara, notifikasi, SIGAP, foto profil.
+## Modul dashboard
+
+Lapor, Kebersihan, Fasilitas, Keamanan, SIGAP, Notifikasi, Komunitas, Profil, dan iuran memakai rute Laravel di [routes/api.php](routes/api.php). Skema baru memakai migrasi 01–14. Untuk pemasangan skema 13 yang sudah berjalan, terapkan [migrasi 14](../db/14_dashboard_integration.sql) sebagai pemilik database sebelum memperbarui aplikasi.
+
+Lihat [skenario dan cara menjalankan pengujian QA](../docs/TESTING.md#serah-terima-qa-laravel).

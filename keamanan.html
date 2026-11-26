@@ -15,8 +15,7 @@
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/keamanan.css" />
 
-    <script src="js/keamanan.js" defer></script>
-    <script src="js/navigation.js" defer></script>
+    <script type="module" src="js/navigation.js"></script>
   </head>
 
   <body class="dashboard-body security-page">
@@ -143,12 +142,12 @@
 
           <a href="profil.html" class="topbar-avatar" id="btnAvatar">
             <span class="avatar-circle"><span data-icon="user"></span></span>
-            <span class="topbar-username" id="topbarUsername">Satpam</span>
+            <span class="topbar-username" id="topbarUsername">Pengguna</span>
           </a>
         </div>
       </header>
 
-      <main class="dashboard-content security-content">
+      <main inert class="dashboard-content security-content">
         <nav class="breadcrumb" aria-label="Lokasi halaman">
           <a href="beranda.html" class="breadcrumb-link">Beranda</a>
           <span class="breadcrumb-sep">/</span>
@@ -302,7 +301,7 @@
               </div>
 
               <div class="duty-summary">
-                <small id="scheduleLabel">JADWAL CONTOH</small>
+                <small id="scheduleLabel">JADWAL JAGA</small>
                 <strong id="currentGuard">—</strong>
                 <span id="shiftRange"></span>
                 <span id="nextGuard"></span>
@@ -320,9 +319,7 @@
                 <span class="security-total-pill" id="guestCount">—</span>
               </div>
               <div id="guestList"></div>
-              <p class="security-note">
-                Data kunjungan contoh untuk mencoba tampilan petugas.
-              </p>
+
             </section>
           </aside>
         </div>
@@ -428,6 +425,6 @@
       role="status"
       aria-live="polite"
     ></div>
-    <script type="module" src="js/logout.js"></script>
+    <script type="module" src="js/dashboard.js"></script>
   </body>
 </html>

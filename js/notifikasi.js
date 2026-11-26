@@ -127,8 +127,15 @@
         button.appendChild(time);
         button.appendChild(dot);
 
-        button.addEventListener("click", function () {
-          window.ComplexNotifications.markRead(item.id);
+        button.addEventListener("click", async function () {
+          button.disabled = true;
+          try {
+            await window.ComplexNotifications.markRead(item.id);
+          } catch (error) {
+            button.disabled = false;
+            showToast(error.message);
+            return;
+          }
           if (item.link) {
             window.location.assign(item.link);
           } else {
@@ -154,17 +161,20 @@
   });
 
   if (markAllButton) {
-    markAllButton.addEventListener("click", function () {
-      window.ComplexNotifications.markAllRead();
-      showToast("Semua notifikasi sudah ditandai dibaca.");
-      render();
+    markAllButton.addEventListener("click", async function () {
+      markAllButton.disabled = true;
+      try {
+        await window.ComplexNotifications.markAllRead();
+        showToast("Semua notifikasi sudah ditandai dibaca.");
+      } catch (error) {
+        markAllButton.disabled = false;
+        showToast(error.message);
+      }
     });
   }
 
   window.addEventListener("cx:notifications-changed", render);
-  window.addEventListener("storage", function (event) {
-    if (event.key === "cx_notifications_v1") render();
-  });
+  window.addEventListener("cx:notifications-error", event => showToast(event.detail));
 
   setActiveTab(activeCategory);
 })();

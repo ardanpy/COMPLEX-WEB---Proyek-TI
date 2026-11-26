@@ -133,6 +133,16 @@ class SecurityController extends Controller
         };
     }
 
+    public function guards(Request $r): JsonResponse
+    {
+        $a = $this->me($r);
+        $data = Db::as($a->id, fn () => [
+            "guards" => Database::select("select slot, name, phone from security_guards order by slot"),
+            "shift" => Database::selectOne("select to_char(shift_start, 'HH24:MI') as start, shift_hours as hours, configured from security_shift_config where id"),
+        ]);
+        return response()->json($data);
+    }
+
     // ---------- Tamu aktif (cek di gerbang) ----------
     public function guests(Request $r): JsonResponse
     {

@@ -4,9 +4,10 @@ import { goToLogin } from "./logout.js";
 const byId = id => document.getElementById(id);
 const status = byId("homeStatus");
 const content = byId("homeContent");
+const showAllEvents = byId("showAllEvents");
 const roleNames = { warga: "Warga", admin: "Admin", security: "Satpam" };
 const residentMenu = ["nav-lapor", "nav-kebersihan", "nav-fasilitas",
-  "nav-komunitas", "nav-sigap", "menuSigap", "menuKebersihan", "menuFasilitas"];
+  "nav-komunitas", "menuKebersihan", "menuFasilitas"];
 const dateFormat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
   timeZone: "Asia/Jakarta",
@@ -57,7 +58,17 @@ async function loadHome() {
       const menu = byId(id);
       menu.style.display = user.role === "security" ? "none" : "";
     }
-    renderEvents(events || []);
+    const schedule = events || [];
+    renderEvents(schedule.slice(0, 3));
+    showAllEvents.hidden = schedule.length <= 3;
+    showAllEvents.setAttribute("aria-expanded", "false");
+    showAllEvents.textContent = "Lihat semua";
+    showAllEvents.onclick = () => {
+      const all = showAllEvents.getAttribute("aria-expanded") !== "true";
+      showAllEvents.setAttribute("aria-expanded", String(all));
+      showAllEvents.textContent = all ? "Tampilkan lebih sedikit" : "Lihat semua";
+      renderEvents(all ? schedule : schedule.slice(0, 3));
+    };
     content.hidden = false;
     status.textContent = "";
   } catch (error) {

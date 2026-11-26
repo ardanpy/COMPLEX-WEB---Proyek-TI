@@ -2,37 +2,48 @@
 
 ## Serah terima QA Laravel
 
-Gunakan branch lokal `setup/complex-laravel-lokal`. Pada Mac yang sudah disiapkan, jalankan perintah berikut dari root worktree. Skrip mulai memakai runtime di `~/.complex-lokal` dan PostgreSQL lokal di port 55432.
+Gunakan branch lokal `setup/complex-laravel-lokal`. Untuk skema yang baru, jalankan migrasi standar dengan `DEV=accounts` pada database QA kosong. Untuk database yang sudah memakai skema 13, jalankan [migrasi 14](../db/14_dashboard_integration.sql) sebagai pemilik database dengan `psql -v ON_ERROR_STOP=1 -f complex_db_DRAFT/db/14_dashboard_integration.sql`.
+
+Pada Mac yang sudah disiapkan, jalankan server Laravel dari root worktree.
 
 ```bash
-PATH="$HOME/.complex-lokal/bin:$PATH" bash "$HOME/Downloads/mulai-complex-lokal.sh"
+PHP_INI_SCAN_DIR="$HOME/.complex-lokal/conf.d:" \
+  PATH="$HOME/.complex-lokal/bin:$PATH" bash "$HOME/Downloads/mulai-complex-lokal.sh"
 ```
 
-Buka [halaman login](http://127.0.0.1:8000/index.html). Lihat [akun uji](SETUP_LOCAL.md#3-akun-uji-hanya-lokal) untuk password demo. Akun Satpam `satpam@complex.test` memakai password demo yang sama.
+Buka [halaman login lokal](http://127.0.0.1:8000/index.html) dengan [akun uji](SETUP_LOCAL.md#3-akun-uji-hanya-lokal). Akun Satpam `satpam@complex.test` memakai password demo yang sama.
 
-### Hasil prapengujian
+| Modul | Uji yang dapat diulang |
+|---|---|
+| Login dan Beranda | Login sebagai dua warga, admin, dan Satpam. Buka jadwal acara, lalu pastikan halaman terlindungi meminta login setelah sesi diakhiri. |
+| Lapor | Kirim laporan dan muat ulang. Ubah status dari Keamanan sebagai Satpam. Buka progres dari akun pelapor dan cek isolasi antarwarga. |
+| Kebersihan | Kirim laporan sampah. Ubah jam jadwal sebagai admin dan pastikan warga menerima perubahan setelah muat ulang. |
+| Fasilitas | Coba formulir ambulans dan mushola. Buat pengajuan lapangan yang bertabrakan, tolak persetujuan kedua, dan batalkan pengajuan sebagai pemilik. |
+| Komunitas | Terbitkan posting dengan foto. Dari akun kedua, baca, sukai, dan tulis komentar. Uji akses penghapusan, lalu cek foto posting yang dihapus. |
+| Notifikasi | Lihat notifikasi dari transaksi nyata, ganti kategori, tandai dibaca, lalu cek perubahan pada badge. |
+| Profil dan iuran | Ubah nama, unggah foto, periksa riwayat, dan ubah password. Unggah bukti iuran sebagai warga dan verifikasi sebagai admin. |
+| SIGAP | Tutup dialog untuk membatalkan sebelum pengiriman. Kirim satu peringatan demo, cek pencegahan duplikasi, dan selesaikan dari akun Satpam. |
+| Keamanan dan tamu | Absen masuk dan pulang dengan foto sebagai Satpam. Buat dan akhiri kunjungan melalui API tamu, lalu cek perubahan daftar pada halaman Keamanan. |
 
-- Skema PostgreSQL 214/214, aturan Satpam 73/73, simulasi autentikasi/OTP 55/55, dan unit Laravel 3/3.
-- HTTP baca dan sesi Laravel 31/31 mencakup login dan logout tiga peran, beranda sesuai peran, akses baca admin/Satpam, sesi anonim tamu, dan penolakan akses di luar peran.
-- HTTP alur tulis Laravel 37/37 di database terpisah mencakup pembuatan akun oleh admin, aktivasi serta reset OTP, penangguhan akun, kunjungan tamu, masuk/keluar absen, pengambilan foto, dan log perubahan status laporan.
-- Sebelas halaman HTML dan 21 aset CSS/JavaScript lokal merespons HTTP 200. Di Brave, alur login warga → Beranda → Fasilitas → Logout → buka ulang Beranda berakhir di halaman login.
-- Untuk menjalankan regresi SQL dan OTP, pakai database sementara yang terpisah, dengan `DB` unik untuk setiap skrip. Skrip membuat ulang database sesuai nama `DB`.
+### Hasil praserah terima
 
-| Cakupan | Skenario untuk QA | Hasil yang diharapkan |
-|---|---|---|
-| Akun dan beranda warga | Login sebagai Budi, cek identitas, unit, kartu iuran dan acara. Buka halaman lain dan klik Logout. Buka ulang Beranda. | Data sesuai akun. Setelah logout, sesi berakhir dan Beranda mengarah ke login. |
-| Informasi akun, aktivasi dan reset | Buka informasi akun. Uji login pertama dengan akun belum aktif dan lupa password dengan akun uji terpisah. | Informasi mengarahkan ke admin. Aktivasi meminta OTP sebelum password baru. Pada runtime lokal, OTP masuk log Laravel. |
-| Admin dan Satpam | Uji API daftar akun, absensi, laporan dan log perubahan sesuai peran. Uji pembuatan akun, perubahan status laporan, serta masuk/keluar absen dengan data uji. | Akses sesuai peran dan perubahan tercatat di PostgreSQL. |
-| Tamu | Mulai sesi anonim, buka beranda tamu, kirim laporan kunjungan dan akhiri kunjungan. Coba akses beranda warga sebagai tamu. | Tamu memakai endpoint `/guest/*`. Beranda warga memerlukan sesi berakun. |
-| Lapor dan Kebersihan | Buat laporan contoh, buka detail dan filter laporan, lalu muat ulang di browser yang sama. Cek jadwal kebersihan. | Jadwal berupa data contoh. Laporan demo tampil di browser yang sama. Penyimpanan lintas perangkat menunggu integrasi Laravel. |
-| Fasilitas | Pilih jenis peminjaman, cek validasi isian, ajukan peminjaman dan buka Pengajuan Saya. | Pengajuan demo tampil dengan status Menunggu konfirmasi. Pemeriksaan bentrok jadwal di UI menunggu integrasi Laravel. |
-| Keamanan | Cari dan filter laporan contoh. Buka detail, dialog absen, kontak petugas dan daftar tamu aktif. | Halaman adalah prototipe. QA dapat mengecek API Satpam terpisah untuk alur database. |
-| SIGAP | Buka dialog tombol SIGAP, batalkan, lalu konfirmasi dengan data demo. | Pembatalan menutup dialog. Konfirmasi menampilkan status simulasi dan pesan bahwa peringatan belum terkirim. |
-| Notifikasi | Ubah kategori, tandai satu notifikasi, lalu tandai semua sudah dibaca. | Daftar dan badge berubah di browser. Sinkronisasi antar akun menunggu integrasi Laravel. |
-| Komunitas dan Profil | Cek tampilan, lalu catat kontrol posting, anggota, edit profil, foto dan riwayat yang belum berfungsi. | Layout tersedia. Interaksi masih terblokir karena sumber JavaScript `community.js` dan `profile.js` tidak tersedia di branch GitHub. |
-| Iuran | Cek ringkasan jumlah tagihan di Beranda. | Jumlah berasal dari Laravel. Pembayaran dan verifikasi bukti di browser menunggu integrasi, dengan perilaku database tercakup tes SQL. |
+- Chromium dan Laravel pada PostgreSQL demo terpisah lulus 11 skenario. Tes memakai dua akun warga, satu admin, satu Satpam, dan satu sesi tamu.
+- Regresi PostgreSQL lulus 214 pemeriksaan skema, 73 pemeriksaan Satpam, dan 29 pemeriksaan kasus keamanan opsional. PHPUnit lulus 3 tes dengan 9 asersi.
+- Runtime Laravel lokal sudah memakai migrasi 14. Halaman dan JavaScript Komunitas serta Profil merespons HTTP 200. Enam rute data yang diperiksa merespons HTTP 401 tanpa sesi.
 
-Gunakan data demo dan catat peran, halaman, langkah, hasil aktual, serta bukti untuk setiap temuan. Alur yang hanya tersedia sebagai prototipe atau API perlu ditandai sesuai kolom hasil sebelum persetujuan end-to-end.
+### Menjalankan browser end-to-end
+
+Buat database demo terpisah dengan `DEV=accounts` dan jalankan [fixture browser](../tests/dashboard_fixture.sql) sebagai pemilik database. Fixture mengaktifkan Sari dan menyediakan dua tagihan serta empat acara. Arahkan `DB_URL` Laravel ke database itu, gunakan penyimpanan berkas terpisah, dan set `ALLOWED_ORIGIN` sama dengan alamat server QA.
+
+Tes memerlukan Node.js dan Playwright dengan Chromium. Jika Playwright dipasang di lokasi terpisah, isi `COMPLEX_PLAYWRIGHT_MODULE` dengan path paket. `COMPLEX_CHROME_BIN` dapat menunjuk ke Chrome lokal. Dari root worktree, jalankan perintah berikut dengan port server QA.
+
+```bash
+COMPLEX_QA_URL=http://127.0.0.1:8013 COMPLEX_QA_DEMO=1 node complex_db_DRAFT/tests/dashboard_e2e.cjs
+```
+
+Pakai database demo baru untuk setiap eksekusi karena tes mengubah status tagihan, laporan, dan password. Tes memberi jeda agar akun yang berbagi satu IP tidak melampaui batas permintaan dalam satu menit.
+
+Gunakan formulir login untuk uji OTP. Pada runtime lokal `MAIL_MAILER=log`, OTP masuk ke log Laravel. Tombol Pesan di beberapa halaman masih menampilkan placeholder UI. Alur kunjungan anonim tersedia melalui endpoint `/guest/*`, dengan daftar kunjungan pada halaman Keamanan.
 
 ## Menjalankan tes database di lokal
 

@@ -1,8 +1,8 @@
 /* =========================================================
 
-   COMPLEX — Interaksi halaman Lapor
+   COMPLEX - Interaksi halaman Lapor
 
-   Vanilla JavaScript; data demo disimpan lokal di browser.
+   Data laporan diambil dan dikirim ke server (/api/reports).
 
    ========================================================= */
 
@@ -10,27 +10,19 @@
 
   "use strict";
 
+  var CATEGORY_VALUE = {
+    Kebersihan: "kebersihan",
+    Fasilitas: "fasilitas",
+    Keamanan: "keamanan",
+    Lainnya: "lainnya"
+  };
 
-
-  var STORAGE_KEY = "cx_lapor_reports_v1";
-
-  var seedReports = [
-
-    { id: "seed-1", title: "Sampah menumpuk di Blok A", category: "Kebersihan", date: "2026-10-14", status: "Diproses", location: "Blok A", description: "Sampah menumpuk di area tempat pembuangan sementara dan belum diangkut. Mohon dilakukan pengecekan dan pengangkutan.", createdBy: "Warga COMPLEX", createdAt: "2026-10-14T08:00:00" },
-
-    { id: "seed-2", title: "Lampu jalan mati", category: "Fasilitas", date: "2026-10-12", status: "Dikirim", location: "Jalan utama Blok B", description: "Lampu penerangan jalan tidak menyala pada malam hari sehingga area menjadi gelap.", createdBy: "Warga COMPLEX", createdAt: "2026-10-12T19:30:00" },
-
-    { id: "seed-3", title: "Pagar taman rusak", category: "Fasilitas", date: "2026-10-10", status: "Selesai", location: "Taman tengah", description: "Salah satu bagian pagar taman rusak. Perbaikan telah diselesaikan.", createdBy: "Warga COMPLEX", createdAt: "2026-10-10T10:00:00" },
-
-    { id: "seed-4", title: "Orang tidak dikenal", category: "Keamanan", date: "2026-10-08", status: "Selesai", location: "Dekat gerbang utama", description: "Ada orang tidak dikenal yang terlihat berulang kali berada di sekitar gerbang utama. Petugas telah melakukan pengecekan.", createdBy: "Warga COMPLEX", createdAt: "2026-10-08T21:15:00" },
-
-    { id: "seed-5", title: "Saluran air tersumbat", category: "Kebersihan", date: "2026-10-05", status: "Selesai", location: "Saluran Blok C", description: "Saluran air tersumbat oleh sampah dan sudah dibersihkan.", createdBy: "Warga COMPLEX", createdAt: "2026-10-05T07:45:00" },
-
-    { id: "seed-6", title: "Kebisingan malam hari", category: "Lainnya", date: "2026-10-01", status: "Selesai", location: "Area Blok D", description: "Terdapat kebisingan pada malam hari. Pengurus telah memberikan imbauan kepada warga terkait.", createdBy: "Warga COMPLEX", createdAt: "2026-10-01T23:10:00" }
-
-  ];
-
-
+  var STATUS_VALUE = {
+    Dikirim: "dikirim",
+    Diproses: "diproses",
+    Selesai: "selesai",
+    Ditolak: "ditolak"
+  };
 
   var elements = {};
 
@@ -42,113 +34,11 @@
 
   var lastFocusedElement = null;
 
-  var currentUser = readCurrentUser();
-
-
+  var detailReport = null;
 
   function byId(id) { return document.getElementById(id); }
 
-
-
-  function safeStorageGet(key) {
-
-    try { return window.localStorage.getItem(key); }
-
-    catch (error) { return null; }
-
-  }
-
-
-
-  function safeStorageSet(key, value) {
-
-    try { window.localStorage.setItem(key, value); return true; }
-
-    catch (error) { return false; }
-
-  }
-
-
-
-  function parseObject(raw) {
-
-    try {
-
-      var value = raw ? JSON.parse(raw) : {};
-
-      return value && typeof value === "object" ? value : {};
-
-    } catch (error) { return {}; }
-
-  }
-
-
-
-  function readCurrentUser() {
-
-    var active = {};
-
-    var stored = {};
-
-    try { active = parseObject(window.sessionStorage.getItem("cx_active_profile")); } catch (error) {}
-
-    try { stored = parseObject(window.localStorage.getItem("cx_profile")); } catch (error) {}
-
-    var name = active.nama || active.namaLengkap || stored.nama || stored.namaLengkap || "";
-
-    if (!name) {
-
-      try { name = window.sessionStorage.getItem("cx_nama") || window.localStorage.getItem("cx_nama") || ""; } catch (error) {}
-
-    }
-
-    return String(name || "Pengguna").trim() || "Pengguna";
-
-  }
-
-
-
-  function loadReports() {
-
-    var raw = safeStorageGet(STORAGE_KEY);
-
-    if (raw) {
-
-      try {
-
-        var parsed = JSON.parse(raw);
-
-        if (Array.isArray(parsed)) return parsed.filter(isValidReport);
-
-      } catch (error) {}
-
-    }
-
-    var initial = seedReports.map(function (report) { return Object.assign({}, report); });
-
-    safeStorageSet(STORAGE_KEY, JSON.stringify(initial));
-
-    return initial;
-
-  }
-
-
-
-  function isValidReport(report) {
-
-    return !!report && typeof report === "object" && typeof report.id === "string" && typeof report.title === "string";
-
-  }
-
-
-
-  function saveReports() {
-
-    return safeStorageSet(STORAGE_KEY, JSON.stringify(reports));
-
-  }
-
-
+  function isAdmin() { return !!(window.CX && window.CX.isAdmin); }
 
   function localDateString(date) {
 
@@ -164,11 +54,9 @@
 
   }
 
-
-
   function formatDate(value) {
 
-    if (!value) return "—";
+    if (!value) return "-";
 
     var parts = String(value).split("-");
 
@@ -181,8 +69,6 @@
     return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" }).format(date);
 
   }
-
-
 
   function statusClass(status) {
 
@@ -200,8 +86,6 @@
 
   }
 
-
-
   function createStatusBadge(status) {
 
     var badge = document.createElement("span");
@@ -214,21 +98,17 @@
 
   }
 
-
-
   function makeCell(text, className) {
 
     var cell = document.createElement("td");
 
     if (className) cell.className = className;
 
-    cell.textContent = text == null ? "—" : String(text);
+    cell.textContent = text == null ? "-" : String(text);
 
     return cell;
 
   }
-
-
 
   function getVisibleReports() {
 
@@ -238,11 +118,9 @@
 
     var list = reports.slice();
 
-
-
     if (activeTab === "history") {
 
-      list = list.filter(function (report) { return report.createdBy === currentUser; });
+      list = list.filter(function (report) { return report.mine; });
 
     }
 
@@ -264,29 +142,15 @@
 
     }
 
-    list.sort(function (a, b) {
-
-      var aDate = a.createdAt || a.date || "";
-
-      var bDate = b.createdAt || b.date || "";
-
-      return bDate.localeCompare(aDate);
-
-    });
-
     return list;
 
   }
-
-
 
   function render() {
 
     var visible = getVisibleReports();
 
     var fragment = document.createDocumentFragment();
-
-
 
     visible.forEach(function (report, index) {
 
@@ -330,19 +194,15 @@
 
     });
 
-
-
     elements.tableBody.replaceChildren(fragment);
 
     elements.tableWrap.hidden = visible.length === 0;
 
     elements.emptyState.hidden = visible.length !== 0;
 
-    elements.resultsCount.textContent = visible.length + (visible.length === 1 ? " laporan" : " laporan");
+    elements.resultsCount.textContent = visible.length + " laporan";
 
-
-
-    if (activeTab === "history" && !reports.some(function (report) { return report.createdBy === currentUser; })) {
+    if (activeTab === "history" && !reports.some(function (report) { return report.mine; })) {
 
       elements.emptyTitle.textContent = "Belum ada riwayat laporan";
 
@@ -355,8 +215,6 @@
       elements.emptyDescription.textContent = "Coba ubah kata kunci atau filter status yang dipilih.";
 
     }
-
-
 
     elements.tabPanel.setAttribute("aria-labelledby", activeTab === "history" ? "tabRiwayatLaporan" : "tabDaftarLaporan");
 
@@ -374,8 +232,6 @@
 
   }
 
-
-
   function showToast(message) {
 
     elements.toast.textContent = message;
@@ -388,8 +244,6 @@
 
   }
 
-
-
   function openModal(modal, focusTarget) {
 
     lastFocusedElement = document.activeElement;
@@ -401,8 +255,6 @@
     if (focusTarget) window.setTimeout(function () { focusTarget.focus(); }, 0);
 
   }
-
-
 
   function closeModal(modal) {
 
@@ -420,8 +272,6 @@
 
   }
 
-
-
   function openCreateForm() {
 
     elements.form.reset();
@@ -432,11 +282,217 @@
 
   }
 
+  /* Blok dari server, dipakai sebagai pilihan manual bila izin lokasi ditolak. */
+  function loadBlocks() {
 
+    window.CX.api("/api/blocks").then(function (response) {
+
+      if (!response.ok || !elements.blok) return;
+
+      response.data.blocks.forEach(function (block) {
+
+        var option = document.createElement("option");
+
+        option.value = String(block.id);
+
+        option.textContent = block.name;
+
+        elements.blok.appendChild(option);
+
+      });
+
+    });
+
+  }
+
+  /* Koordinat otomatis lewat Geolocation API; blok manual tetap tersedia bila ditolak. */
+  function useMyLocation() {
+
+    var hint = byId("laporLokasiHint");
+
+    if (!navigator.geolocation) {
+
+      hint.textContent = "Peramban ini tidak mendukung lokasi otomatis. Pilih blok secara manual.";
+
+      return;
+
+    }
+
+    hint.textContent = "Mengambil lokasi...";
+
+    navigator.geolocation.getCurrentPosition(
+
+      function (position) {
+
+        var lat = position.coords.latitude.toFixed(6);
+
+        var lon = position.coords.longitude.toFixed(6);
+
+        var current = elements.location.value.trim();
+
+        elements.location.value = (current ? current + " " : "") + "(" + lat + ", " + lon + ")";
+
+        hint.textContent = "Koordinat ditambahkan ke kolom lokasi.";
+
+      },
+
+      function () {
+
+        hint.textContent = "Izin lokasi ditolak. Pilih blok secara manual pada daftar di samping.";
+
+      },
+
+      { enableHighAccuracy: true, timeout: 10000 }
+
+    );
+
+  }
+
+  /* Panel pengurus di dalam modal detail: hanya dibuat untuk admin. */
+  function adminPanel() {
+
+    var existing = byId("laporAdminPanel");
+
+    if (existing) return existing;
+
+    var panel = document.createElement("div");
+
+    panel.id = "laporAdminPanel";
+
+    panel.className = "lapor-form";
+
+    var label = document.createElement("label");
+
+    label.textContent = "Ubah status laporan";
+
+    label.setAttribute("for", "laporAdminStatus");
+
+    var select = document.createElement("select");
+
+    select.id = "laporAdminStatus";
+
+    ["Dikirim", "Diproses", "Selesai", "Ditolak"].forEach(function (name) {
+
+      var option = document.createElement("option");
+
+      option.value = name;
+
+      option.textContent = name;
+
+      select.appendChild(option);
+
+    });
+
+    var note = document.createElement("textarea");
+
+    note.id = "laporAdminNote";
+
+    note.rows = 2;
+
+    note.maxLength = 1000;
+
+    note.placeholder = "Catatan pengurus (opsional)";
+
+    var save = document.createElement("button");
+
+    save.type = "button";
+
+    save.className = "lapor-button lapor-button-primary";
+
+    save.id = "btnLaporAdminSave";
+
+    save.textContent = "Simpan status";
+
+    save.addEventListener("click", saveStatus);
+
+    panel.appendChild(label);
+
+    panel.appendChild(select);
+
+    panel.appendChild(note);
+
+    panel.appendChild(save);
+
+    elements.detailDescription.parentNode.appendChild(panel);
+
+    return panel;
+
+  }
+
+  function saveStatus() {
+
+    if (!detailReport) return;
+
+    var button = byId("btnLaporAdminSave");
+
+    button.disabled = true;
+
+    window.CX.api("/api/reports/" + encodeURIComponent(detailReport.id), {
+
+      method: "PATCH",
+
+      body: { status: STATUS_VALUE[byId("laporAdminStatus").value], note: byId("laporAdminNote").value.trim() }
+
+    }).then(function (response) {
+
+      button.disabled = false;
+
+      if (!response.ok) {
+
+        showToast((response.data && response.data.error) || "Status gagal diubah.");
+
+        return;
+
+      }
+
+      detailReport = response.data.report;
+
+      reports = reports.map(function (item) { return item.id === detailReport.id ? detailReport : item; });
+
+      elements.detailStatus.className = "lapor-status-badge " + statusClass(detailReport.status);
+
+      elements.detailStatus.textContent = detailReport.status;
+
+      render();
+
+      showToast("Status laporan diperbarui.");
+      loadProgress(detailReport.id);
+
+      if (window.ComplexNotifications) window.ComplexNotifications.refresh();
+
+    });
+
+  }
+
+  async function loadProgress(id) {
+    var panel = byId("laporProgress");
+    panel.textContent = "Memuat riwayat status…";
+    var response = await window.CX.api("/reports/" + encodeURIComponent(id));
+    if (detailReport?.id !== id) return;
+    if (!response.ok) {
+      panel.textContent = response.data.error;
+      return;
+    }
+    var history = response.data.history || [];
+    panel.replaceChildren();
+    if (!history.length) return;
+    var title = document.createElement("strong");
+    title.textContent = "Riwayat status";
+    var list = document.createElement("ul");
+    for (var entry of history) {
+      var item = document.createElement("li");
+      var time = new Date(entry.at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
+      item.textContent = time + " · " + entry.to + (entry.note ? " · " + entry.note : "");
+      list.appendChild(item);
+    }
+    panel.append(title, list);
+  }
 
   function openDetail(report) {
 
     if (!report) return;
+
+    detailReport = report;
 
     elements.detailTitle.textContent = report.title || "Detail laporan";
 
@@ -446,29 +502,28 @@
 
     elements.detailStatus.textContent = report.status || "Belum diatur";
 
-    elements.detailCategory.textContent = report.category || "—";
+    elements.detailCategory.textContent = report.category || "-";
 
-    elements.detailLocation.textContent = report.location || "—";
+    elements.detailLocation.textContent = report.location || "-";
 
-    elements.detailReporter.textContent = report.createdBy || "—";
+    elements.detailReporter.textContent = report.reporter || "-";
 
     elements.detailDescription.textContent = report.description || "Tidak ada keterangan tambahan.";
 
+    if (isAdmin()) {
+
+      adminPanel().hidden = false;
+
+      byId("laporAdminStatus").value = report.status;
+
+      byId("laporAdminNote").value = report.admin_note || "";
+
+    }
+
     openModal(elements.detailModal, elements.detailCloseButton);
+    loadProgress(report.id);
 
   }
-
-
-
-  function createId() {
-
-    if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
-
-    return "lapor-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
-
-  }
-
-
 
   function handleSubmit(event) {
 
@@ -476,63 +531,91 @@
 
     if (!elements.form.reportValidity()) return;
 
-
-
-    var report = {
-
-      id: createId(),
+    var payload = {
 
       title: elements.titleInput.value.trim(),
 
-      category: elements.category.value,
+      category: CATEGORY_VALUE[elements.category.value],
 
       date: elements.date.value,
-
-      status: "Dikirim",
 
       location: elements.location.value.trim(),
 
       description: elements.description.value.trim(),
 
-      createdBy: currentUser,
-
-      createdAt: new Date().toISOString()
+      block_id: elements.blok && elements.blok.value ? Number(elements.blok.value) : null
 
     };
 
+    if (!payload.title || !payload.category || !payload.location || !payload.description) return;
 
+    var button = elements.form.querySelector("button[type=submit]");
 
-    if (!report.title || !report.location || !report.description) return;
+    if (button) button.disabled = true;
 
-    reports.push(report);
+    window.CX.api("/api/reports", { method: "POST", body: payload }).then(function (response) {
 
-    var stored = saveReports();
+      if (button) button.disabled = false;
 
-    if (window.ComplexNotifications && typeof window.ComplexNotifications.add === "function") {
-      window.ComplexNotifications.add({
-        category: "Sistem",
-        title: "Laporan berhasil dibuat",
-        description: report.title + " (" + report.category + ") berhasil dikirim untuk ditindaklanjuti.",
-        link: "lapor.html",
-        sourceKey: "feature:cx_lapor_reports_v1::" + report.id
-      });
-    }
+      if (!response.ok) {
 
-    closeModal(elements.formModal);
+        showToast((response.data && response.data.error) || "Laporan gagal dikirim.");
 
-    activeTab = "list";
+        return;
 
-    elements.search.value = "";
+      }
 
-    elements.statusFilter.value = "all";
+      reports.unshift(response.data.report);
 
-    render();
+      closeModal(elements.formModal);
 
-    showToast(stored ? "Laporan berhasil dibuat dan tersimpan di browser ini." : "Laporan dibuat, tetapi penyimpanan browser tidak tersedia.");
+      activeTab = "list";
+
+      elements.search.value = "";
+
+      elements.statusFilter.value = "all";
+
+      render();
+
+      showToast("Laporan berhasil dikirim dan tercatat di server.");
+
+      if (window.ComplexNotifications) window.ComplexNotifications.refresh();
+
+    });
 
   }
 
+  /* SRS: laporan warga harus tampil di dashboard pengurus dalam 10 detik.
+     Halaman menyegarkan daftarnya setiap 10 detik selama tab terlihat. */
+  function autoRefresh() {
 
+    window.setInterval(function () {
+
+      if (!document.hidden) load(true);
+
+    }, 10000);
+
+  }
+
+  function load(silent) {
+
+    window.CX.api("/api/reports").then(function (response) {
+
+      if (!response.ok) {
+
+        if (!silent) showToast((response.data && response.data.error) || "Daftar laporan gagal dimuat.");
+
+        return;
+
+      }
+
+      reports = response.data.reports;
+
+      render();
+
+    });
+
+  }
 
   function bindEvents() {
 
@@ -553,8 +636,6 @@
       render();
 
     });
-
-
 
     elements.tabs.forEach(function (tab) {
 
@@ -582,8 +663,6 @@
 
     });
 
-
-
     elements.tableBody.addEventListener("click", function (event) {
 
       var button = event.target.closest("[data-report-id]");
@@ -595,8 +674,6 @@
       openDetail(report);
 
     });
-
-
 
     document.addEventListener("click", function (event) {
 
@@ -610,8 +687,6 @@
 
     });
 
-
-
     document.addEventListener("keydown", function (event) {
 
       if (event.key !== "Escape") return;
@@ -623,8 +698,6 @@
     });
 
   }
-
-
 
   function init() {
 
@@ -645,6 +718,10 @@
     elements.location = byId("laporLocation");
 
     elements.description = byId("laporDescription");
+
+    elements.blok = byId("laporBlok");
+
+    elements.locationButton = byId("btnLaporLokasi");
 
     elements.search = byId("laporSearch");
 
@@ -686,19 +763,21 @@
 
     elements.detailCloseButton = elements.detailModal ? elements.detailModal.querySelector(".lapor-modal-close") : null;
 
-
-
     if (!elements.openForm || !elements.form || !elements.tableBody || !elements.detailModal || !elements.formModal || !elements.search || !elements.statusFilter || !elements.tableWrap || !elements.emptyState || !elements.resultsCount || !elements.tabs.length || !elements.tabPanel || !elements.toast) return;
-
-    reports = loadReports();
 
     bindEvents();
 
+    if (elements.locationButton) elements.locationButton.addEventListener("click", useMyLocation);
+
     render();
 
+    loadBlocks();
+
+    load();
+
+    autoRefresh();
+
   }
-
-
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
 

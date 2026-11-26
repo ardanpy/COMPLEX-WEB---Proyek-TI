@@ -488,15 +488,9 @@
               <span class="badge badge-belum-bayar" id="duesStatus"></span>
             </div>
 
-            <button
-              class="btn btn-outline-sm"
-              id="btnLihatIuran"
-              onclick="showPlaceholder('Detail Iuran')"
-            >
-              Lihat
-            </button>
+            <a class="btn btn-outline-sm" id="btnLihatIuran" href="profil.html#iuran">Lihat</a>
           </div>
-        </div>
+        </a>
 
         <!-- ===== MENU CEPAT ===== -->
 
@@ -616,12 +610,7 @@
           <div class="section-header">
             <h2 class="section-title" id="acaraTitle">Acara Mendatang</h2>
 
-            <button
-              class="btn-text-link"
-              onclick="showPlaceholder('Daftar Acara')"
-            >
-              Lihat Semua
-            </button>
+            <button type="button" class="btn-text-link" id="showAllEvents" aria-controls="events" aria-expanded="false" hidden>Lihat semua</button>
           </div>
 
           <div class="acara-grid" id="events"></div>
@@ -685,6 +674,7 @@
 
     <script src="js/app.js"></script>
 
+    <script type="module" src="js/navigation.js"></script>
     <script type="module" src="js/beranda.js"></script>
   </body>
 </html>

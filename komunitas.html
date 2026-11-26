@@ -424,7 +424,7 @@
         </div>
       </header>
 
-      <main class="dashboard-content community-content" role="main">
+      <main inert class="dashboard-content community-content" role="main">
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <a class="breadcrumb-link" href="beranda.html">Beranda</a>
 
@@ -532,7 +532,7 @@
                     <input
                       type="file"
                       id="mediaInput"
-                      accept="image/\*,video/mp4,video/webm"
+                      accept="image/jpeg,image/png,image/webp"
                       multiple
                       hidden
                     />
@@ -691,10 +691,10 @@
 
                   <h2 id="membersTitle">Anggota komunitas</h2>
 
-                  <p><strong id="memberCount">—</strong> warga di pratinjau</p>
+                  <p><strong id="memberCount">—</strong> anggota</p>
                 </div>
 
-                <span class="community-demo-badge">MODE DEMO</span>
+
               </div>
 
               <label class="community-sr-only" for="memberBlockFilter"
@@ -754,8 +754,7 @@
                 </svg>
 
                 <p>
-                  Akunmu memakai data dari halaman Profil. Nama warga lain saat
-                  ini masih data contoh.
+                  Daftar ini menampilkan nama dan blok anggota aktif.
                 </p>
               </div>
             </section>
@@ -859,7 +858,7 @@
 
     <script src="js/app.js"></script>
 
-    <script src="js/navigation.js"></script>
-    <script type="module" src="js/logout.js"></script>
+    <script type="module" src="js/navigation.js"></script>
+    <script type="module" src="js/dashboard.js"></script>
   </body>
 </html>

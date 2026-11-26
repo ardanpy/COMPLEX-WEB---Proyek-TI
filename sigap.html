@@ -363,7 +363,7 @@
       </header>
 
       <!-- KONTEN SIGAP -->
-      <main class="dashboard-content sigap-content">
+      <main inert class="dashboard-content sigap-content">
         <div class="sigap-breadcrumb-row">
           <nav class="breadcrumb" aria-label="Lokasi halaman">
             <a href="beranda.html" class="breadcrumb-link">Beranda</a>
@@ -399,14 +399,14 @@
                   <circle cx="12" cy="12" r="10"></circle>
                   <path d="M12 8v4m0 4h.01"></path>
                 </svg>
-                <span>Backend belum tersedia — tombol SIGAP bersifat demo</span>
+                <span>Tekan hanya untuk situasi darurat.</span>
               </div>
 
               <button
                 type="button"
                 class="sigap-panic-btn"
                 id="sigapPanicBtn"
-                aria-label="Buka konfirmasi demo SIGAP"
+                aria-label="Buka konfirmasi SIGAP"
                 aria-haspopup="dialog"
                 aria-controls="sigapConfirmModal"
               >
@@ -527,116 +527,9 @@
     </div>
 
     <script src="js/app.js"></script>
-    <script src="js/navigation.js"></script>
+    <script type="module" src="js/navigation.js"></script>
 
-    <script>
-      (() => {
-        "use strict";
 
-        const get = (id) => document.getElementById(id);
-
-        // Pencarian mengambil nama dan tujuan dari tautan sidebar.
-        const search = get("sigapMenuSearch");
-        const options = get("sigapMenuOptions");
-        const pages = Array.from(
-          document.querySelectorAll("#sigapNavigation a[href]"),
-          (link) => ({
-            name: link.textContent.trim(),
-            href: link.href,
-          }),
-        );
-
-        for (const page of pages) {
-          options.append(new Option(page.name, page.name));
-        }
-
-        search.addEventListener("keydown", (event) => {
-          if (event.key !== "Enter" || event.isComposing) return;
-          event.preventDefault();
-
-          const query = search.value.trim().toLocaleLowerCase("id-ID");
-          if (!query) return;
-
-          const exact = pages.find(
-            (page) => page.name.toLocaleLowerCase("id-ID") === query,
-          );
-          const matches = pages.filter((page) =>
-            page.name.toLocaleLowerCase("id-ID").includes(query),
-          );
-          const target = exact || (matches.length === 1 ? matches[0] : null);
-
-          if (target) {
-            window.location.assign(target.href);
-          } else {
-            showToast(
-              "Pilih nama halaman dari daftar, lalu tekan Enter.",
-              "info",
-            );
-          }
-        });
-
-        get("btnBack").addEventListener("click", () => {
-          if (window.history.length > 1) {
-            window.history.back();
-          } else {
-            window.location.assign("index.html");
-          }
-        });
-
-        try {
-          const name = sessionStorage.getItem("cx_nama");
-          if (name && name.trim()) {
-            get("topbarUsername").textContent = name.trim().split(/\s+/)[0];
-          }
-        } catch {
-          // Navigasi tetap tersedia jika penyimpanan browser dibatasi.
-        }
-
-        // Interaksi tombol SIGAP tetap berupa simulasi lokal.
-        const modal = get("sigapConfirmModal");
-        const panicButton = get("sigapPanicBtn");
-
-        function openConfirmation() {
-          modal.style.display = "flex";
-          document.body.style.overflow = "hidden";
-          get("btnSigapTidak").focus();
-        }
-
-        function closeConfirmation() {
-          modal.style.display = "none";
-          document.body.style.overflow = "";
-          panicButton.focus();
-        }
-
-        function activateStep(number) {
-          const circle = get("step" + number).querySelector(".step-circle");
-          circle.classList.add("step-circle-active");
-        }
-
-        panicButton.addEventListener("click", openConfirmation);
-        get("btnSigapTidak").addEventListener("click", closeConfirmation);
-
-        get("btnSigapYa").addEventListener("click", () => {
-          closeConfirmation();
-          activateStep(2);
-          showToast(
-            "⚠️ Demo: Peringatan tidak terkirim — backend belum tersedia.",
-            "warning",
-          );
-          window.setTimeout(() => activateStep(3), 2000);
-        });
-
-        modal.addEventListener("click", (event) => {
-          if (event.target === modal) closeConfirmation();
-        });
-
-        document.addEventListener("keydown", (event) => {
-          if (event.key === "Escape" && modal.style.display === "flex") {
-            closeConfirmation();
-          }
-        });
-      })();
-    </script>
-    <script type="module" src="js/logout.js"></script>
+    <script type="module" src="js/dashboard.js"></script>
   </body>
 </html>

@@ -436,7 +436,7 @@
 
       <!-- ===== CONTENT AREA ===== -->
 
-      <main class="dashboard-content profile-content" role="main">
+      <main inert class="dashboard-content profile-content" role="main">
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <a class="breadcrumb-link" href="beranda.html">Beranda</a>
 
@@ -599,6 +599,8 @@
               </svg>
             </div>
 
+            <img id="profilePhoto" alt="Foto profil" width="72" height="72" hidden>
+<label>Ubah foto profil <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp"></label>
             <h2 class="profile-summary-name" id="profileDisplayName">
               Nama Pengguna
             </h2>
@@ -904,7 +906,28 @@
           </section>
         </section>
 
-        <section
+
+      <section
+          class="profile-guidance-section"
+          id="iuran"
+          aria-labelledby="profileDuesTitle"
+        >
+          <div class="profile-guidance-heading">
+            <div>
+              <p class="profile-eyebrow">IURAN RUMAH</p>
+
+              <h2 id="profileDuesTitle">Tagihan dan bukti bayar</h2>
+
+              <p>
+                Tagihan diterbitkan pengurus. Setelah membayar, unggah fotonya
+                di sini untuk diverifikasi.
+              </p>
+            </div>
+          </div>
+
+          <div class="status-list" id="duesList" aria-live="polite"></div>
+        </section>
+<section
           class="profile-guidance-section"
           aria-labelledby="profileGuidanceTitle"
         >
@@ -983,16 +1006,85 @@
                   <path d="m9 12 2 2 4-4" /></svg
               ></span>
 
-              <h3>Data tersimpan lokal</h3>
+              <h3>Keamanan akun</h3>
 
               <p>
-                Versi demo menyimpan data di browser ini, bukan server. Hindari
-                memasukkan informasi yang sangat sensitif.
+                Data profil tersimpan di server komplek, bukan di browser ini.
+                Ganti password secara berkala, terutama bila akun pernah dipakai
+                di perangkat orang lain.
               </p>
+
+              <button class="btn btn-outline" id="btnUbahPassword" type="button">
+                Ubah password
+              </button>
+
+              <form class="profile-form" id="passwordForm" style="display: none">
+                <div class="form-group" id="pf-fg-pwlama">
+                  <label class="form-label" for="passwordLama">
+                    Password saat ini <span class="required-mark">*</span>
+                  </label>
+
+                  <input
+                    class="form-input"
+                    id="passwordLama"
+                    name="passwordLama"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                  />
+
+                  <span class="form-error" id="pf-err-pwlama"></span>
+                </div>
+
+                <div class="form-group" id="pf-fg-pwbaru">
+                  <label class="form-label" for="passwordBaru">
+                    Password baru <span class="required-mark">*</span>
+                  </label>
+
+                  <input
+                    class="form-input"
+                    id="passwordBaru"
+                    name="passwordBaru"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="12"
+                    required
+                  />
+
+                  <span class="form-error" id="pf-err-pwbaru"></span>
+                </div>
+
+                <div class="form-group" id="pf-fg-pwulang">
+                  <label class="form-label" for="passwordUlang">
+                    Ulangi password baru <span class="required-mark">*</span>
+                  </label>
+
+                  <input
+                    class="form-input"
+                    id="passwordUlang"
+                    name="passwordUlang"
+                    type="password"
+                    autocomplete="new-password"
+                    required
+                  />
+
+                  <span class="form-error" id="pf-err-pwulang"></span>
+                </div>
+
+                <button class="btn btn-primary" id="btnSimpanPassword" type="submit">
+                  Simpan password baru
+                </button>
+
+                <small>
+                  Minimal 12 karakter dan tidak boleh memuat bagian email atau
+                  nama Anda. Perangkat lain akan dikeluarkan setelah password
+                  berubah.
+                </small>
+              </form>
             </article>
           </div>
         </section>
-      </main>
+</main>
     </div>
 
     <!-- Toast Notification -->
@@ -1050,129 +1142,9 @@
 
     <script src="js/app.js"></script>
 
-    <script>
-      // Fallback pengisian awal jika helper eksternal terlambat/gagal dimuat.
 
-      (function () {
-        function parse(storage, key) {
-          try {
-            return JSON.parse(storage.getItem(key) || "{}") || {};
-          } catch (error) {
-            return {};
-          }
-        }
 
-        function read(storage, key) {
-          try {
-            return (storage.getItem(key) || "").trim();
-          } catch (error) {
-            return "";
-          }
-        }
-
-        function choose() {
-          for (var i = 0; i < arguments.length; i++)
-            if (String(arguments[i] || "").trim())
-              return String(arguments[i]).trim();
-
-          return "";
-        }
-
-        function fillInitialProfile() {
-          var active = parse(sessionStorage, "cx_active_profile");
-
-          var stored = parse(localStorage, "cx_profile");
-
-          var profile = {
-            nama: choose(
-              active.nama,
-
-              read(sessionStorage, "cx_nama"),
-
-              stored.nama,
-
-              read(localStorage, "cx_nama"),
-            ),
-
-            telp: choose(
-              active.telp,
-
-              read(sessionStorage, "cx_telp"),
-
-              stored.telp,
-
-              read(localStorage, "cx_telp"),
-            ),
-
-            email: choose(
-              active.email,
-
-              read(sessionStorage, "cx_email"),
-
-              stored.email,
-
-              read(localStorage, "cx_email"),
-            ),
-
-            blok: choose(
-              active.blok,
-
-              read(sessionStorage, "cx_blok"),
-
-              stored.blok,
-
-              read(localStorage, "cx_blok"),
-            ),
-
-            noRumah: choose(
-              active.noRumah,
-
-              read(sessionStorage, "cx_noRumah"),
-
-              stored.noRumah,
-
-              read(localStorage, "cx_noRumah"),
-            ),
-          };
-
-          var ids = {
-            nama: "profileNama",
-
-            telp: "profileTelp",
-
-            email: "profileEmail",
-
-            blok: "profileBlok",
-
-            noRumah: "profileNoRumah",
-          };
-
-          Object.keys(ids).forEach(function (key) {
-            var field = document.getElementById(ids[key]);
-
-            if (field && !field.value && profile[key])
-              field.value = profile[key];
-          });
-
-          var displayName = document.getElementById("profileDisplayName");
-
-          var topbarName = document.getElementById("topbarUsername");
-
-          var firstName = profile.nama
-            ? profile.nama.split(/\s+/)[0]
-            : "Pengguna";
-
-          if (displayName && profile.nama)
-            displayName.textContent = profile.nama;
-
-          if (topbarName) topbarName.textContent = firstName;
-        }
-
-        fillInitialProfile();
-      })();
-    </script>
-
-    <script src="js/navigation.js"></script>
-    <script type="module" src="js/logout.js"></script>
+    <script type="module" src="js/navigation.js"></script>
+    <script type="module" src="js/dashboard.js"></script>
   </body>
 </html>
