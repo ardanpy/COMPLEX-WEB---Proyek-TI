@@ -2,14 +2,7 @@
 
 ## Serah terima QA Laravel
 
-Gunakan branch lokal `setup/complex-laravel-lokal`. Untuk skema yang baru, jalankan migrasi standar dengan `DEV=accounts` pada database QA kosong. Untuk database yang sudah berjalan, terapkan [migrasi 14](../db/14_dashboard_integration.sql) jika belum terpasang, lalu [migrasi 15](../db/15_direct_messages.sql) sebagai pemilik database. Gunakan `psql -v ON_ERROR_STOP=1 -f` dengan path masing-masing berkas.
-
-Pada Mac yang sudah disiapkan, jalankan server Laravel dari root worktree.
-
-```bash
-PHP_INI_SCAN_DIR="$HOME/.complex-lokal/conf.d:" \
-  PATH="$HOME/.complex-lokal/bin:$PATH" bash "$HOME/Downloads/mulai-complex-lokal.sh"
-```
+Ikuti [panduan menjalankan Laravel dari hasil clone](../../README.md). Untuk skema yang baru, jalankan migrasi standar dengan `DEV=accounts` pada database QA kosong. Untuk database yang sudah berjalan, terapkan [migrasi 14](../db/14_dashboard_integration.sql) jika belum terpasang, lalu [migrasi 15](../db/15_direct_messages.sql) sebagai pemilik database. Gunakan `psql -v ON_ERROR_STOP=1 -f` dengan path masing-masing berkas.
 
 Buka [halaman login lokal](http://127.0.0.1:8000/index.html) dengan [akun uji](SETUP_LOCAL.md#3-akun-uji-hanya-lokal). Akun Satpam `satpam@complex.test` memakai password demo yang sama.
 
@@ -26,12 +19,12 @@ Buka [halaman login lokal](http://127.0.0.1:8000/index.html) dengan [akun uji](S
 | Keamanan | Absen masuk dan pulang dengan foto sebagai Satpam, lalu cek jadwal petugas. |
 | Lapor Tamu | Mulai dari halaman login. Isi laporan, muat ulang, lalu akhiri atau batalkan dari browser. Periksa riwayat, pengumuman publik, privasi sesi, dan daftar tamu aktif di halaman Keamanan. |
 | Pesan | Cari penerima dari dua akun warga, kirim dan balas pesan, buka dari notifikasi, lalu periksa tanda baca. Periksa bahwa admin di luar percakapan tidak memperoleh isi pesan dan Satpam bisa membuka halaman Pesan. |
+| Panel pengurus | Dari Beranda admin, buat rumah dan akun warga, ubah status, serta reset password sementara. Terbitkan pengumuman, jadwalkan acara, buat tagihan, dan atur shift. Cek hasil dari akun warga dan pastikan akses panel terbatas pada admin. |
 
 ### Hasil praserah terima
 
-- Chromium dan Laravel pada PostgreSQL demo terpisah lulus 13 skenario. Tes memakai dua akun warga, satu admin, satu Satpam, dan dua sesi tamu.
-- Regresi PostgreSQL lulus 214 pemeriksaan skema, 73 pemeriksaan Satpam, dan 29 pemeriksaan kasus keamanan opsional. PHPUnit lulus 3 tes dengan 9 asersi.
-- Runtime Laravel lokal sudah memakai migrasi 15. Halaman dan JavaScript Pesan serta Lapor Tamu merespons HTTP 200. Rute data Pesan dan riwayat tamu memerlukan sesi yang sesuai.
+- Chromium lulus 15 skenario pada Laravel dan PostgreSQL demo yang disiapkan dari awal. Tes memakai akun warga, admin, Satpam, dan sesi tamu terpisah.
+- Regresi PostgreSQL lulus 214 pemeriksaan skema dan 73 pemeriksaan Satpam. PHPUnit lulus 4 tes dengan 10 asersi pada runtime Laravel baru.
 
 ### Menjalankan browser end-to-end
 

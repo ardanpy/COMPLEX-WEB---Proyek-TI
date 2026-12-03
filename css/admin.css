@@ -1,0 +1,52 @@
+.admin-page {
+  width: min(100% - 32px, 980px);
+  margin: 32px auto;
+}
+
+.admin-page h1 { margin: 12px 0; }
+.admin-page h2 { margin-bottom: 12px; }
+
+.admin-card {
+  padding: clamp(14px, 3vw, 24px);
+  margin: 16px 0;
+}
+
+.admin-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+
+.admin-page label { display: block; }
+.admin-page .form-input { display: block; margin-top: 4px; }
+.admin-page fieldset { margin: 12px 0; padding: 12px; border: 1px solid #d7e2ed; border-radius: 8px; }
+.admin-page fieldset > label { margin-top: 8px; }
+.admin-card form > button { margin-top: 12px; }
+.admin-card details { padding: 10px 0; border-bottom: 1px solid #d7e2ed; }
+.admin-card summary { cursor: pointer; font-weight: 600; }
+.admin-card details form { display: grid; justify-items: start; gap: 8px; margin: 12px 0; }
+.admin-card details form > label, .admin-card details .admin-fields { width: 100%; }
+
+.admin-accounts { list-style: none; padding: 0; }
+.admin-accounts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #d7e2ed;
+  overflow-wrap: anywhere;
+}
+
+.admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin-page dialog {
+  width: min(460px, calc(100% - 32px));
+  margin: auto;
+  padding: 20px;
+  border: 1px solid #d7e2ed;
+  border-radius: 12px;
+}
+.admin-page dialog::backdrop { background: rgb(0 16 42 / 56%); }
+.admin-page dialog form { margin-top: 12px; }
+.admin-page [hidden] { display: none !important; }

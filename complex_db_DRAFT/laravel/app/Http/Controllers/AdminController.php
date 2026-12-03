@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\Db;
 use App\Support\Passwords;
 use App\Support\Tok;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,75 @@ class AdminController extends Controller
         return str_starts_with($d, '0') ? '62'.substr($d, 1) : $d;
     }
 
+    public function publishAnnouncement(Request $r): JsonResponse
+    {
+        $data = $r->validate([
+            'title' => 'required|string|min:3|max:150', 'body' => 'required|string|max:5000',
+            'category' => 'required|in:komplek,pengurus,keamanan,kebersihan',
+        ]);
+        $item = Db::as($this->me($r)->id, fn () => Database::selectOne(
+            'insert into announcements (category, title, body, created_by) values (?::announcement_category, ?, ?, app_uid()) returning id',
+            [$data['category'], $data['title'], $data['body']]));
+        return response()->json(['item' => $item], 201);
+    }
+
+    public function createEvent(Request $r): JsonResponse
+    {
+        $data = $r->validate([
+            'title' => 'required|string|min:3|max:150', 'location' => 'nullable|string|max:150',
+            'description' => 'nullable|string|max:2000', 'starts_at' => 'required|date_format:Y-m-d\TH:i',
+            'ends_at' => 'nullable|date_format:Y-m-d\TH:i|after:starts_at',
+        ]);
+        $jakarta = fn (string $value) => CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $value, 'Asia/Jakarta')->toIso8601String();
+        $start = $jakarta($data['starts_at']);
+        $end = isset($data['ends_at']) ? $jakarta($data['ends_at']) : null;
+        $item = Db::as($this->me($r)->id, fn () => Database::selectOne(
+            'insert into events (title, location, description, starts_at, ends_at, created_by) values (?, ?, ?, ?, ?, app_uid()) returning id',
+            [$data['title'], $data['location'] ?? null, $data['description'] ?? null, $start, $end]));
+        return response()->json(['item' => $item], 201);
+    }
+
+    public function createBill(Request $r): JsonResponse
+    {
+        $data = $r->validate([
+            'block_id' => 'required|integer|between:1,32767', 'house_number' => 'required|string|regex:~^[0-9A-Za-z/-]{1,10}$~D',
+            'period' => 'required|date_format:Y-m', 'amount' => 'required|integer|between:1,999999999999',
+            'due_date' => 'required|date_format:Y-m-d', 'note' => 'nullable|string|max:500',
+        ]);
+        $item = Db::as($this->me($r)->id, function () use ($data) {
+            $unit = Database::selectOne('select id from units where block_id = ? and house_number = upper(?)',
+                [$data['block_id'], $data['house_number']]);
+            abort_unless($unit, 422, 'Rumah belum terdaftar.');
+            return Database::selectOne('insert into dues_bills (unit_id, period, amount_idr, due_date, note)
+                values (?, ?, ?, ?, ?) on conflict (unit_id, period) do nothing returning id',
+                [$unit->id, $data['period'].'-01', $data['amount'], $data['due_date'], $data['note'] ?? null]);
+        });
+        abort_unless($item, 409, 'Tagihan untuk rumah dan periode ini sudah ada.');
+        return response()->json(['item' => $item], 201);
+    }
+
+    public function updateGuards(Request $r): JsonResponse
+    {
+        $data = $r->validate([
+            'name_1' => 'required|string|min:2|max:60', 'name_2' => 'required|string|min:2|max:60',
+            'phone_1' => 'nullable|string|max:25', 'phone_2' => 'nullable|string|max:25',
+            'start' => 'required|date_format:H:i', 'hours' => 'required|integer|between:1,24',
+        ]);
+        $a = $this->me($r);
+        Db::as($a->id, function () use ($data) {
+            foreach ([1, 2] as $slot) {
+                $rawPhone = $data["phone_$slot"] ?? null;
+                $phone = $this->phone($rawPhone);
+                abort_if($rawPhone !== null && !preg_match('/^[0-9]{8,15}$/D', $phone ?? ''), 422, "Nomor telepon petugas $slot tidak valid.");
+                Database::update('update security_guards set name = ?, phone = ?, updated_by = app_uid(), updated_at = now() where slot = ?',
+                    [$data["name_$slot"], $phone, $slot]);
+            }
+            Database::update('update security_shift_config set shift_start = ?, shift_hours = ?, configured = true,
+                updated_by = app_uid(), updated_at = now() where id', [$data['start'], $data['hours']]);
+        });
+        return response()->json(['ok' => true]);
+    }
+
     /**
      * Admin mendaftarkan akun warga/security. Password sementara dibuat server dan ditampilkan SEKALI kepada admin
      * (diberikan lewat jalur lain, bukan email). Akun wajib aktivasi OTP email saat login pertama.
@@ -40,8 +110,15 @@ class AdminController extends Controller
             $row = Db::as($a->id, function () use ($r, $a, $role, $email, $name, $hash) {
                 $unitId = null;
                 if ($role === 'warga') {
-                    $u = Database::selectOne('select id from units where block_id = ? and house_number = upper(?)',
-                        [(int) $r->input('block_id'), trim((string) $r->input('house_number'))]);
+                    $block = filter_var($r->input('block_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 32767]]);
+                    $number = strtoupper(trim((string) $r->input('house_number')));
+                    if (!$block || !preg_match('~^[A-Z0-9/-]{1,10}$~D', $number)) return null;
+                    if ($r->boolean('create_unit')) {
+                        Database::insert('insert into units (block_id, house_number)
+                            select id, ? from blocks where id = ? on conflict (block_id, house_number) do nothing',
+                            [$number, $block]);
+                    }
+                    $u = Database::selectOne('select id from units where block_id = ? and house_number = ?', [$block, $number]);
                     if (!$u) return null;
                     $unitId = $u->id;
                 }
@@ -57,7 +134,8 @@ class AdminController extends Controller
         }
         if (!$row) return response()->json(['error' => 'Blok/nomor rumah tidak ditemukan.'], 400);
         return response()->json(['user' => $row, 'temp_password' => $temp,
-            'note' => 'Berikan password sementara lewat jalur lain. Berlaku 7 hari; wajib OTP email saat login pertama.'], 201);
+            'note' => 'Berikan password sementara lewat jalur lain. Berlaku 7 hari; wajib OTP email saat login pertama.'], 201)
+            ->header('Cache-Control', 'no-store');
     }
 
     public function users(Request $r): JsonResponse
@@ -82,7 +160,8 @@ class AdminController extends Controller
             if (stripos($e->getMessage(), 'tidak ditemukan') !== false) return response()->json(['error' => 'Akun tidak ditemukan.'], 404);
             throw $e;
         }
-        return response()->json(['temp_password' => $temp, 'note' => 'Berikan lewat jalur lain (bukan email). Akun kembali ke status belum aktif dan wajib OTP.']);
+        return response()->json(['temp_password' => $temp, 'note' => 'Berikan lewat jalur lain (bukan email). Akun kembali ke status belum aktif dan wajib OTP.'])
+            ->header('Cache-Control', 'no-store');
     }
 
     public function setStatus(Request $r, string $id): JsonResponse

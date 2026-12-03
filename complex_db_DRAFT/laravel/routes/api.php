@@ -12,6 +12,7 @@ use App\Http\Controllers\SecurityController;
 use Illuminate\Support\Facades\Route;
 
 // ---- Publik (pra-login) ----
+Route::redirect('/', '/index.html', 302);
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 Route::post('/auth/otp/resend', [AuthController::class, 'otpResend'])->middleware('throttle:otp');
 Route::post('/auth/forgot', [AuthController::class, 'forgot'])->middleware('throttle:otp');
@@ -55,6 +56,10 @@ Route::middleware('session.auth:admin')->prefix('admin')->group(function () {
     Route::patch('/users/{id}/status', [AdminController::class, 'setStatus']);
     Route::get('/attendance', [AdminController::class, 'attendance']);
     Route::get('/report-log', [AdminController::class, 'reportLog']);
+    Route::post('/announcements', [AdminController::class, 'publishAnnouncement']);
+    Route::post('/events', [AdminController::class, 'createEvent']);
+    Route::post('/dues/bills', [AdminController::class, 'createBill']);
+    Route::put('/guards', [AdminController::class, 'updateGuards']);
 });
 
 Route::middleware('session.auth')->group(function () {

@@ -39,10 +39,27 @@ function renderEvents(events) {
   }
 }
 
+function renderAnnouncements(items) {
+  const container = byId("homeAnnouncementList");
+  container.replaceChildren();
+  for (const item of items) {
+    const article = document.createElement("details");
+    const title = document.createElement("summary");
+    title.textContent = item.title;
+    const detail = document.createElement("p");
+    detail.textContent = item.body;
+    article.append(title, detail);
+    container.append(article);
+  }
+  byId("homeAnnouncements").hidden = items.length === 0;
+}
+
 async function loadHome() {
   try {
     const home = await api("/home");
-    const { user, stats, events } = home;
+    const { user, stats, events, announcements } = home;
+    renderAnnouncements(announcements || []);
+    byId("adminAccess").hidden = user.role !== "admin";
     const name = user.full_name;
     byId("profilNama").textContent = "Halo, " + name;
     byId("topbarUsername").textContent = name;
