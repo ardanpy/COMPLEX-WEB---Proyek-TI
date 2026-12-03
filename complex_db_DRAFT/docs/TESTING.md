@@ -20,10 +20,11 @@ Buka [halaman login lokal](http://127.0.0.1:8000/index.html) dengan [akun uji](S
 | Lapor Tamu | Mulai dari halaman login. Isi laporan, muat ulang, lalu akhiri atau batalkan dari browser. Periksa riwayat, pengumuman publik, privasi sesi, dan daftar tamu aktif di halaman Keamanan. |
 | Pesan | Cari penerima dari dua akun warga, kirim dan balas pesan, buka dari notifikasi, lalu periksa tanda baca. Periksa bahwa admin di luar percakapan tidak memperoleh isi pesan dan Satpam bisa membuka halaman Pesan. |
 | Panel pengurus | Dari Beranda admin, buat rumah dan akun warga, ubah status, serta reset password sementara. Terbitkan pengumuman, jadwalkan acara, buat tagihan, dan atur shift. Cek hasil dari akun warga dan pastikan akses panel terbatas pada admin. |
+| Pengumuman, acara, dan tagihan massal | Edit pengumuman, lalu tarik dan cek Beranda, Notifikasi, serta halaman tamu. Jadwalkan ulang acara dalam WIB, lalu batalkan dan cek Beranda warga. Buat tagihan per blok dan seluruh kompleks, lalu ulangi untuk memeriksa bahwa nominal tagihan lama tetap sama dan tidak ada duplikat. |
 
 ### Hasil praserah terima
 
-- Chromium lulus 15 skenario pada Laravel dan PostgreSQL demo yang disiapkan dari awal. Tes memakai akun warga, admin, Satpam, dan sesi tamu terpisah.
+- Chromium lulus 18 skenario pada Laravel dan PostgreSQL demo yang disiapkan dari awal. Tes memakai akun warga, admin, Satpam, dan sesi tamu terpisah.
 - Regresi PostgreSQL lulus 214 pemeriksaan skema dan 73 pemeriksaan Satpam. PHPUnit lulus 4 tes dengan 10 asersi pada runtime Laravel baru.
 
 ### Menjalankan browser end-to-end

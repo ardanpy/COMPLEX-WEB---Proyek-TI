@@ -26,19 +26,88 @@ class AdminController extends Controller
         return str_starts_with($d, '0') ? '62'.substr($d, 1) : $d;
     }
 
+    public function announcements(Request $r): array
+    {
+        return ['items' => Db::as($this->me($r)->id, fn () => Database::select(
+            'select id, title, body, category from announcements where deleted_at is null
+                order by published_at desc, id desc limit ? offset ?',
+            [$this->int($r, 'limit', 25, 1, 100), $this->int($r, 'offset', 0, 0, 100000)]))];
+    }
+
     public function publishAnnouncement(Request $r): JsonResponse
+    {
+        $fields = $this->announcementFields($r);
+        $item = Db::as($this->me($r)->id, fn () => Database::selectOne(
+            'insert into announcements (category, title, body, created_by) values (?::announcement_category, ?, ?, app_uid()) returning id',
+            $fields));
+        return response()->json(['item' => $item], 201);
+    }
+
+    public function updateAnnouncement(Request $r, string $id): array
+    {
+        $fields = $this->announcementFields($r);
+        $changed = Db::as($this->me($r)->id, fn () => Database::update(
+            'update announcements set category = ?::announcement_category, title = ?, body = ?
+                where id = ? and deleted_at is null', [...$fields, $id]));
+        abort_unless($changed, 404, 'Pengumuman tidak ditemukan.');
+        return ['ok' => true];
+    }
+
+    public function withdrawAnnouncement(Request $r, string $id): array
+    {
+        $changed = Db::as($this->me($r)->id, fn () => Database::update(
+            'update announcements set deleted_at = now() where id = ? and deleted_at is null', [$id]));
+        abort_unless($changed, 404, 'Pengumuman tidak ditemukan.');
+        return ['ok' => true];
+    }
+
+    private function announcementFields(Request $r): array
     {
         $data = $r->validate([
             'title' => 'required|string|min:3|max:150', 'body' => 'required|string|max:5000',
             'category' => 'required|in:komplek,pengurus,keamanan,kebersihan',
         ]);
-        $item = Db::as($this->me($r)->id, fn () => Database::selectOne(
-            'insert into announcements (category, title, body, created_by) values (?::announcement_category, ?, ?, app_uid()) returning id',
-            [$data['category'], $data['title'], $data['body']]));
-        return response()->json(['item' => $item], 201);
+        return [$data['category'], $data['title'], $data['body']];
+    }
+
+    public function events(Request $r): array
+    {
+        return ['items' => Db::as($this->me($r)->id, fn () => Database::select(
+            "select id, title, location, description,
+                to_char(starts_at at time zone 'Asia/Jakarta', 'YYYY-MM-DD\"T\"HH24:MI') as starts_at,
+                to_char(ends_at at time zone 'Asia/Jakarta', 'YYYY-MM-DD\"T\"HH24:MI') as ends_at
+                from events where deleted_at is null order by starts_at desc, id desc limit ? offset ?",
+            [$this->int($r, 'limit', 25, 1, 100), $this->int($r, 'offset', 0, 0, 100000)]))];
     }
 
     public function createEvent(Request $r): JsonResponse
+    {
+        $fields = $this->eventFields($r);
+        $item = Db::as($this->me($r)->id, fn () => Database::selectOne(
+            'insert into events (title, location, description, starts_at, ends_at, created_by) values (?, ?, ?, ?, ?, app_uid()) returning id',
+            $fields));
+        return response()->json(['item' => $item], 201);
+    }
+
+    public function updateEvent(Request $r, string $id): array
+    {
+        $fields = $this->eventFields($r);
+        $changed = Db::as($this->me($r)->id, fn () => Database::update(
+            'update events set title = ?, location = ?, description = ?, starts_at = ?, ends_at = ?
+                where id = ? and deleted_at is null', [...$fields, $id]));
+        abort_unless($changed, 404, 'Acara tidak ditemukan.');
+        return ['ok' => true];
+    }
+
+    public function cancelEvent(Request $r, string $id): array
+    {
+        $changed = Db::as($this->me($r)->id, fn () => Database::update(
+            'update events set deleted_at = now() where id = ? and deleted_at is null', [$id]));
+        abort_unless($changed, 404, 'Acara tidak ditemukan.');
+        return ['ok' => true];
+    }
+
+    private function eventFields(Request $r): array
     {
         $data = $r->validate([
             'title' => 'required|string|min:3|max:150', 'location' => 'nullable|string|max:150',
@@ -48,18 +117,14 @@ class AdminController extends Controller
         $jakarta = fn (string $value) => CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $value, 'Asia/Jakarta')->toIso8601String();
         $start = $jakarta($data['starts_at']);
         $end = isset($data['ends_at']) ? $jakarta($data['ends_at']) : null;
-        $item = Db::as($this->me($r)->id, fn () => Database::selectOne(
-            'insert into events (title, location, description, starts_at, ends_at, created_by) values (?, ?, ?, ?, ?, app_uid()) returning id',
-            [$data['title'], $data['location'] ?? null, $data['description'] ?? null, $start, $end]));
-        return response()->json(['item' => $item], 201);
+        return [$data['title'], $data['location'] ?? null, $data['description'] ?? null, $start, $end];
     }
 
     public function createBill(Request $r): JsonResponse
     {
         $data = $r->validate([
             'block_id' => 'required|integer|between:1,32767', 'house_number' => 'required|string|regex:~^[0-9A-Za-z/-]{1,10}$~D',
-            'period' => 'required|date_format:Y-m', 'amount' => 'required|integer|between:1,999999999999',
-            'due_date' => 'required|date_format:Y-m-d', 'note' => 'nullable|string|max:500',
+            ...self::BILL_FIELDS,
         ]);
         $item = Db::as($this->me($r)->id, function () use ($data) {
             $unit = Database::selectOne('select id from units where block_id = ? and house_number = upper(?)',
@@ -71,6 +136,30 @@ class AdminController extends Controller
         });
         abort_unless($item, 409, 'Tagihan untuk rumah dan periode ini sudah ada.');
         return response()->json(['item' => $item], 201);
+    }
+
+    private const BILL_FIELDS = [
+        'period' => 'required|date_format:Y-m', 'amount' => 'required|integer|between:1,999999999999',
+        'due_date' => 'required|date_format:Y-m-d', 'note' => 'nullable|string|max:500',
+    ];
+
+    public function createBulkBills(Request $r): JsonResponse
+    {
+        $data = $r->validate(['block_id' => 'present|nullable|integer|between:1,32767', ...self::BILL_FIELDS]);
+        $block = $data['block_id'];
+        $counts = Db::as($this->me($r)->id, fn () => Database::selectOne(
+            'with target as (
+                select id from units where (?::smallint is null or block_id = ?)
+            ), created as (
+                insert into dues_bills (unit_id, period, amount_idr, due_date, note)
+                select id, ?, ?, ?, ? from target order by id
+                on conflict (unit_id, period) do nothing returning id
+            ) select (select count(*) from target)::int as targeted, (select count(*) from created)::int as created',
+            [$block, $block, $data['period'].'-01', $data['amount'], $data['due_date'], $data['note'] ?? null]));
+        abort_unless($counts->targeted, 422, 'Belum ada rumah terdaftar dalam pilihan ini.');
+        return response()->json([
+            'created' => $counts->created, 'skipped' => $counts->targeted - $counts->created,
+        ], $counts->created ? 201 : 200);
     }
 
     public function updateGuards(Request $r): JsonResponse

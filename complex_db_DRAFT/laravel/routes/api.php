@@ -56,9 +56,16 @@ Route::middleware('session.auth:admin')->prefix('admin')->group(function () {
     Route::patch('/users/{id}/status', [AdminController::class, 'setStatus']);
     Route::get('/attendance', [AdminController::class, 'attendance']);
     Route::get('/report-log', [AdminController::class, 'reportLog']);
+    Route::get('/announcements', [AdminController::class, 'announcements']);
     Route::post('/announcements', [AdminController::class, 'publishAnnouncement']);
+    Route::put('/announcements/{id}', [AdminController::class, 'updateAnnouncement'])->whereUuid('id');
+    Route::delete('/announcements/{id}', [AdminController::class, 'withdrawAnnouncement'])->whereUuid('id');
+    Route::get('/events', [AdminController::class, 'events']);
     Route::post('/events', [AdminController::class, 'createEvent']);
+    Route::put('/events/{id}', [AdminController::class, 'updateEvent'])->whereUuid('id');
+    Route::delete('/events/{id}', [AdminController::class, 'cancelEvent'])->whereUuid('id');
     Route::post('/dues/bills', [AdminController::class, 'createBill']);
+    Route::post('/dues/bills/bulk', [AdminController::class, 'createBulkBills']);
     Route::put('/guards', [AdminController::class, 'updateGuards']);
 });
 

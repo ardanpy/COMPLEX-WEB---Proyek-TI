@@ -14,6 +14,7 @@ const next = byId("adminNext");
 const passwordDialog = byId("adminPassword");
 const passwordValue = byId("adminPasswordValue");
 const guardForm = byId("adminGuards");
+const billForm = byId("adminBill");
 const pageSize = 25;
 const roleLabels = { admin: "Admin", warga: "Warga", security: "Satpam" };
 const statusLabels = { aktif: "Aktif", nonaktif: "Nonaktif", ditangguhkan: "Ditangguhkan" };
@@ -152,29 +153,167 @@ create.addEventListener("submit", async event => {
   }
 });
 
-for (const [id, path, success, method = "POST"] of [
-  ["adminAnnouncement", "/admin/announcements", "Pengumuman diterbitkan."],
-  ["adminEvent", "/admin/events", "Acara ditambahkan."],
-  ["adminBill", "/admin/dues/bills", "Tagihan dibuat."],
-  ["adminGuards", "/admin/guards", "Jadwal petugas disimpan.", "PUT"],
-]) {
-  const form = byId(id);
+guardForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const feedback = guardForm.querySelector('[role="status"]');
+  event.submitter.disabled = true;
+  feedback.textContent = "";
+  try {
+    await api("/admin/guards", { method: "PUT", csrf: true, body: Object.fromEntries(new FormData(guardForm)) });
+    feedback.textContent = "Jadwal petugas disimpan.";
+  } catch (error) {
+    showError(error, feedback);
+  } finally {
+    event.submitter.disabled = false;
+  }
+});
+
+function manageContent({ panelId, path, fields, created, updated, removeLabel, removed }) {
+  const panel = byId(panelId);
+  const form = panel.querySelector("form");
+  const list = panel.querySelector("ul");
   const feedback = form.querySelector('[role="status"]');
+  const submit = form.querySelector('[type="submit"]');
+  const stop = form.querySelector("[data-stop-edit]");
+  const prev = panel.querySelector("[data-prev]");
+  const more = panel.querySelector("[data-next]");
+  const initialLabel = submit.textContent;
+  let offset = 0;
+  let selected = null;
+  let revision = 0;
+
+  function stopEditing() {
+    selected = null;
+    form.reset();
+    submit.textContent = initialLabel;
+    stop.hidden = true;
+  }
+
+  async function load(position = 0) {
+    const current = ++revision;
+    prev.disabled = more.disabled = true;
+    try {
+      const query = new URLSearchParams({ limit: pageSize + 1, offset: position });
+      const { items } = await api(path + "?" + query);
+      if (revision !== current) return;
+      offset = position;
+      list.replaceChildren(...items.slice(0, pageSize).map(row));
+      prev.disabled = offset === 0;
+      more.disabled = items.length <= pageSize;
+    } catch (error) {
+      if (revision === current) showError(error, feedback);
+    }
+  }
+
+  function row(item) {
+    const li = document.createElement("li");
+    const info = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = item.title;
+    const detail = document.createElement("p");
+    detail.textContent = item.starts_at ? item.starts_at.replace("T", " ") + " WIB" : item.category;
+    info.append(name, detail);
+    const actions = document.createElement("div");
+    actions.className = "admin-actions";
+    const edit = actionButton("Edit", () => {
+      selected = item.id;
+      for (const field of fields) form.elements[field].value = item[field] ?? "";
+      submit.textContent = "Simpan perubahan";
+      feedback.textContent = "";
+      stop.hidden = false;
+      form.elements.title.focus();
+    });
+    edit.setAttribute("aria-label", "Edit " + item.title);
+    const remove = actionButton(removeLabel, async () => {
+      if (!window.confirm(removeLabel + ' "' + item.title + '"?')) return;
+      remove.disabled = edit.disabled = true;
+      try {
+        await api(path + "/" + item.id, { method: "DELETE", csrf: true });
+        if (selected === item.id) stopEditing();
+        feedback.textContent = removed;
+        await load();
+      } catch (error) {
+        showError(error, feedback);
+      } finally {
+        remove.disabled = edit.disabled = false;
+      }
+    });
+    remove.setAttribute("aria-label", removeLabel + " " + item.title);
+    actions.append(edit, remove);
+    li.append(info, actions);
+    return li;
+  }
+
+  panel.addEventListener("toggle", () => { if (panel.open) load(); });
+  prev.addEventListener("click", () => load(offset - pageSize));
+  more.addEventListener("click", () => load(offset + pageSize));
+  stop.addEventListener("click", stopEditing);
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    event.submitter.disabled = true;
+    const id = selected;
+    const body = Object.fromEntries(new FormData(form));
+    const controls = Array.from(form.elements).filter(control => !control.disabled);
+    controls.forEach(control => { control.disabled = true; });
+    list.inert = true;
     feedback.textContent = "";
     try {
-      await api(path, { method, csrf: true, body: Object.fromEntries(new FormData(form)) });
-      feedback.textContent = success;
-      if (method === "POST") form.reset();
+      await api(id ? path + "/" + id : path, { method: id ? "PUT" : "POST", body, csrf: true });
+      stopEditing();
+      feedback.textContent = id ? updated : created;
+      await load();
     } catch (error) {
       showError(error, feedback);
     } finally {
-      event.submitter.disabled = false;
+      list.inert = false;
+      controls.forEach(control => { control.disabled = false; });
     }
   });
 }
+
+manageContent({
+  panelId: "adminAnnouncementsPanel", path: "/admin/announcements",
+  fields: ["title", "body", "category"], created: "Pengumuman diterbitkan.",
+  updated: "Pengumuman diperbarui.", removeLabel: "Tarik pengumuman", removed: "Pengumuman ditarik.",
+});
+manageContent({
+  panelId: "adminEventsPanel", path: "/admin/events",
+  fields: ["title", "location", "description", "starts_at", "ends_at"], created: "Acara ditambahkan.",
+  updated: "Acara diperbarui.", removeLabel: "Batalkan acara", removed: "Acara dibatalkan.",
+});
+
+function syncBillScope() {
+  const scope = billForm.elements.scope.value;
+  const block = billForm.querySelector("[data-bill-block]");
+  const unit = billForm.querySelector("[data-bill-unit]");
+  block.hidden = billForm.elements.block_id.disabled = scope === "all";
+  unit.hidden = billForm.elements.house_number.disabled = scope !== "unit";
+}
+
+billForm.elements.scope.addEventListener("change", syncBillScope);
+billForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const { scope, ...body } = Object.fromEntries(new FormData(billForm));
+  const bulk = scope !== "unit";
+  const target = scope === "all" ? "semua rumah terdaftar" : "rumah terdaftar di blok yang dipilih";
+  if (bulk && !window.confirm("Buat tagihan periode " + body.period + " untuk " + target + "?")) return;
+  if (scope === "all") body.block_id = null;
+  const feedback = billForm.querySelector('[role="status"]');
+  const controls = Array.from(billForm.elements).filter(control => !control.disabled);
+  controls.forEach(control => { control.disabled = true; });
+  feedback.textContent = "";
+  try {
+    const result = await api("/admin/dues/bills" + (bulk ? "/bulk" : ""), { body, csrf: true });
+    feedback.textContent = bulk
+      ? result.created + " tagihan dibuat. " + result.skipped + " rumah sudah memiliki tagihan periode ini."
+      : "Tagihan dibuat.";
+    if (!bulk) billForm.reset();
+  } catch (error) {
+    showError(error, feedback);
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+    syncBillScope();
+  }
+});
 
 async function loadGuardSchedule() {
   try {
@@ -198,11 +337,12 @@ try {
     status.textContent = "Halaman ini hanya dapat dibuka oleh admin.";
   } else {
     const { blocks } = await api("/blocks");
-    for (const form of [create, byId("adminBill")]) {
+    for (const form of [create, billForm]) {
       form.elements.block_id.replaceChildren(new Option("Pilih blok", ""),
         ...blocks.map(block => new Option(block.name, block.id)));
     }
     syncUnit();
+    syncBillScope();
     byId("adminContent").hidden = false;
     status.textContent = "";
     await Promise.all([loadAccounts(), loadGuardSchedule()]);

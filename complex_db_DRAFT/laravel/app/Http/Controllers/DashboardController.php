@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Db;
+use App\Support\NotificationFeed;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -225,18 +226,19 @@ class DashboardController extends Controller
     public function notifications(Request $request): array
     {
         return $this->asUser($request, fn () => [
-            'notifications' => Database::select('select n.id, initcap(n.category::text) as category, n.title, n.body as description,
-                n.link, n.created_at as "createdAt", r.read_at is not null as read
-                from notification_recipients r join notifications n on n.id = r.notification_id
-                where r.user_id = app_uid() order by n.created_at desc limit 100'),
-            'unread' => (int) Database::scalar('select count(*) from notification_recipients where user_id = app_uid() and read_at is null'),
+            'notifications' => Database::select('select n.id, initcap(n.category::text) as category,
+                coalesce(a.title, n.title) as title, coalesce(left(a.body, 200), n.body) as description,
+                n.link, n.created_at as "createdAt", r.read_at is not null as read'
+                .NotificationFeed::VISIBLE_RECIPIENTS.' order by n.created_at desc limit 100'),
+            'unread' => NotificationFeed::unreadCount(),
         ]);
     }
 
     public function readNotifications(Request $request, ?string $id = null): array
     {
         $changed = $this->asUser($request, fn () => Database::update('update notification_recipients set read_at = now()
-            where user_id = app_uid() and read_at is null and (?::uuid is null or notification_id = ?)', [$id, $id]));
+            where user_id = app_uid() and read_at is null and notification_id in (select n.id'
+            .NotificationFeed::VISIBLE_RECIPIENTS.' and (?::uuid is null or n.id = ?))', [$id, $id]));
         return ['ok' => true, 'changed' => $changed];
     }
 

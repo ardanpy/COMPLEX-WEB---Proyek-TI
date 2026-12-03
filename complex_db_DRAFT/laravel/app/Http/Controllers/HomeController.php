@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Db;
+use App\Support\NotificationFeed;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB as Database;
 
@@ -22,6 +23,7 @@ class HomeController extends Controller
             foreach ($data['announcements'] as &$announcement) {
                 $announcement['body'] = $bodies[$announcement['id']] ?? $announcement['excerpt'];
             }
+            $data['stats']['unread_notifications'] = NotificationFeed::unreadCount();
             return $data;
         });
         if ($home === null) return response()->json(['error' => 'Akun tidak aktif.'], 403);

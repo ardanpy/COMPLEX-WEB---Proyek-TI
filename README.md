@@ -21,4 +21,6 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 Buka [COMPLEX lokal](http://127.0.0.1:8000/index.html). Akun admin demo adalah `admin@complex.test` dan kata sandinya `Complex#Test2026`. Pilih **Kelola akun** di Beranda untuk membuka panel pengurus. Panel ini juga bisa menerbitkan pengumuman, menambahkan acara, membuat tagihan, serta mengatur petugas dan shift. OTP demo ada di `storage/logs/laravel.log`.
 
+Di panel pengurus, buka bagian pengumuman atau acara untuk mengedit, menarik pengumuman, atau membatalkan acara. Untuk iuran, pilih satu rumah, semua rumah terdaftar dalam satu blok, atau seluruh kompleks. Penerbitan massal melewati rumah yang sudah memiliki tagihan pada periode yang sama.
+
 Lihat [akun uji lainnya](complex_db_DRAFT/docs/SETUP_LOCAL.md#3-akun-uji-hanya-lokal), [rangkaian tes QA](complex_db_DRAFT/docs/TESTING.md), dan [konfigurasi Laravel untuk hosting](complex_db_DRAFT/laravel/README.md).

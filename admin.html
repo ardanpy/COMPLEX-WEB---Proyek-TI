@@ -50,17 +50,25 @@
         </section>
         <section class="card admin-card" aria-labelledby="adminOperationsHeading">
           <h2 id="adminOperationsHeading">Operasional kompleks</h2>
-          <details>
+          <details id="adminAnnouncementsPanel">
             <summary>Terbitkan pengumuman</summary>
             <form id="adminAnnouncement">
               <label>Judul<input class="form-input" name="title" required minlength="3" maxlength="150"></label>
               <label>Kategori<select class="form-input" name="category"><option value="pengurus">Pengurus</option><option value="komplek">Komplek (terlihat oleh tamu)</option><option value="keamanan">Keamanan</option><option value="kebersihan">Kebersihan</option></select></label>
               <label>Isi pengumuman<textarea class="form-input" name="body" rows="4" required maxlength="5000"></textarea></label>
-              <button type="submit" class="btn btn-primary">Terbitkan pengumuman</button>
+              <div class="admin-actions">
+                <button type="submit" class="btn btn-primary">Terbitkan pengumuman</button>
+                <button type="button" class="btn btn-outline" data-stop-edit hidden>Batal edit</button>
+              </div>
               <p role="status"></p>
             </form>
+            <ul class="admin-accounts" aria-label="Pengumuman aktif"></ul>
+            <div class="admin-actions">
+              <button type="button" class="btn btn-outline" data-prev disabled>Sebelumnya</button>
+              <button type="button" class="btn btn-outline" data-next disabled>Berikutnya</button>
+            </div>
           </details>
-          <details>
+          <details id="adminEventsPanel">
             <summary>Tambahkan acara</summary>
             <form id="adminEvent">
               <div class="admin-fields">
@@ -70,16 +78,29 @@
                 <label>Selesai (WIB)<input class="form-input" name="ends_at" type="datetime-local"></label>
               </div>
               <label>Deskripsi<textarea class="form-input" name="description" rows="3" maxlength="2000"></textarea></label>
-              <button type="submit" class="btn btn-primary">Tambahkan acara</button>
+              <div class="admin-actions">
+                <button type="submit" class="btn btn-primary">Tambahkan acara</button>
+                <button type="button" class="btn btn-outline" data-stop-edit hidden>Batal edit</button>
+              </div>
               <p role="status"></p>
             </form>
+            <ul class="admin-accounts" aria-label="Acara terjadwal"></ul>
+            <div class="admin-actions">
+              <button type="button" class="btn btn-outline" data-prev disabled>Sebelumnya</button>
+              <button type="button" class="btn btn-outline" data-next disabled>Berikutnya</button>
+            </div>
           </details>
           <details>
             <summary>Buat tagihan iuran</summary>
             <form id="adminBill">
               <div class="admin-fields">
-                <label>Blok<select class="form-input" name="block_id" required></select></label>
-                <label>Nomor rumah<input class="form-input" name="house_number" required maxlength="10"></label>
+                <label>Cakupan<select class="form-input" name="scope">
+                  <option value="unit">Satu rumah</option>
+                  <option value="block">Semua rumah terdaftar dalam satu blok</option>
+                  <option value="all">Semua rumah terdaftar di kompleks</option>
+                </select></label>
+                <label data-bill-block>Blok<select class="form-input" name="block_id" required></select></label>
+                <label data-bill-unit>Nomor rumah<input class="form-input" name="house_number" required maxlength="10"></label>
                 <label>Periode (YYYY-MM)<input class="form-input" name="period" type="month" required></label>
                 <label>Nominal (Rp)<input class="form-input" name="amount" type="number" min="1" max="999999999999" required></label>
                 <label>Jatuh tempo<input class="form-input" name="due_date" type="date" required></label>
