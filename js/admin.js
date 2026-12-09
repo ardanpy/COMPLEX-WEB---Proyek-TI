@@ -162,6 +162,10 @@ guardForm.addEventListener("submit", async event => {
   feedback.textContent = "";
   try {
     await api("/admin/guards", { method: "PUT", csrf: true, body: Object.fromEntries(new FormData(guardForm)) });
+    for (const slot of [1, 2]) {
+      guardForm.elements["user_" + slot].value = "";
+      byId("guardPhone" + slot).value = "";
+    }
     feedback.textContent = "Jadwal petugas disimpan.";
   } catch (error) {
     showError(error, feedback);
@@ -325,7 +329,7 @@ async function loadGuardSchedule() {
       const phone = byId("guardPhone" + guard.slot);
       select.replaceChildren(new Option("Pilih Satpam", ""),
         ...candidates.map(account => new Option(account.full_name, account.id)));
-      select.value = guard.user_id || "";
+      select.value = "";
       const syncPhone = () => {
         phone.value = candidates.find(account => account.id === select.value)?.phone || "";
       };
