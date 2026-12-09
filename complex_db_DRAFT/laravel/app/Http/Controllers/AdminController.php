@@ -165,21 +165,25 @@ class AdminController extends Controller
     public function updateGuards(Request $r): JsonResponse
     {
         $data = $r->validate([
-            'name_1' => 'required|string|min:2|max:60', 'name_2' => 'required|string|min:2|max:60',
-            'phone_1' => 'nullable|string|max:25', 'phone_2' => 'nullable|string|max:25',
-            'start' => 'required|date_format:H:i', 'hours' => 'required|integer|between:1,24',
+            'user_1' => 'required|uuid|different:user_2', 'user_2' => 'required|uuid',
+            'hours' => 'required|integer|between:1,24',
         ]);
-        $a = $this->me($r);
-        Db::as($a->id, function () use ($data) {
+        Db::as($this->me($r)->id, function () use ($data) {
+            Database::selectOne('select id from security_shift_config where id for update');
+            $accounts = Database::select(
+                "select id from users where id in (?::uuid, ?::uuid) and role = 'security'
+                 and status = 'aktif' and phone is not null order by id for share",
+                [$data['user_1'], $data['user_2']]);
+            abort_unless(count($accounts) === 2, 422, 'Pilih dua Satpam aktif yang berbeda dan memiliki telepon.');
+            // Lepaskan tautan lama agar kedua slot dapat saling ditukar dalam satu transaksi.
+            Database::update('update security_guards set user_id = null where user_id is not null');
             foreach ([1, 2] as $slot) {
-                $rawPhone = $data["phone_$slot"] ?? null;
-                $phone = $this->phone($rawPhone);
-                abort_if($rawPhone !== null && !preg_match('/^[0-9]{8,15}$/D', $phone ?? ''), 422, "Nomor telepon petugas $slot tidak valid.");
-                Database::update('update security_guards set name = ?, phone = ?, updated_by = app_uid(), updated_at = now() where slot = ?',
-                    [$data["name_$slot"], $phone, $slot]);
+                $updated = Database::update('update security_guards set user_id = ?::uuid,
+                    updated_by = app_uid(), updated_at = now() where slot = ?', [$data["user_$slot"], $slot]);
+                abort_unless($updated === 1, 409, 'Slot petugas belum tersedia.');
             }
-            Database::update('update security_shift_config set shift_start = ?, shift_hours = ?, configured = true,
-                updated_by = app_uid(), updated_at = now() where id', [$data['start'], $data['hours']]);
+            Database::update('update security_shift_config set shift_hours = ?, configured = true,
+                updated_by = app_uid(), updated_at = now() where id', [$data['hours']]);
         });
         return response()->json(['ok' => true]);
     }
@@ -194,6 +198,9 @@ class AdminController extends Controller
         $role = $r->input('role'); $email = mb_strtolower(trim((string) $r->input('email'))); $name = trim((string) $r->input('full_name'));
         if (!in_array($role, ['warga', 'security'], true)) return response()->json(['error' => 'Role harus warga atau security.'], 400);
         if ($email === '' || mb_strlen($name) < 2) return response()->json(['error' => 'Email dan nama wajib diisi.'], 400);
+        if ($role === 'security' && !preg_match('/^[0-9]{8,15}$/D', $this->phone($r->input('phone')) ?? '')) {
+            return response()->json(['error' => 'Nomor telepon Satpam wajib diisi dengan nomor yang valid.'], 422);
+        }
         $temp = Passwords::temp(); $hash = Passwords::hash($temp);
         try {
             $row = Db::as($a->id, function () use ($r, $a, $role, $email, $name, $hash) {

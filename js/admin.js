@@ -43,6 +43,7 @@ window.addEventListener("pageshow", event => { if (event.persisted) location.rel
 function syncUnit() {
   unit.hidden = role.value !== "warga";
   unit.disabled = unit.hidden;
+  create.elements.phone.required = role.value === "security";
 }
 
 function actionButton(label, action) {
@@ -146,6 +147,7 @@ create.addEventListener("submit", async event => {
     filter.value = "";
     showPassword(result);
     await loadAccounts();
+    if (body.role === "security") await loadGuardSchedule();
   } catch (error) {
     showError(error);
   } finally {
@@ -317,12 +319,20 @@ billForm.addEventListener("submit", async event => {
 
 async function loadGuardSchedule() {
   try {
-    const { guards, shift } = await api("/security/guards");
+    const { guards, shift, candidates } = await api("/security/guards");
     for (const guard of guards) {
-      guardForm.elements["name_" + guard.slot].value = guard.name;
-      guardForm.elements["phone_" + guard.slot].value = guard.phone ?? "";
+      const select = guardForm.elements["user_" + guard.slot];
+      const phone = byId("guardPhone" + guard.slot);
+      select.replaceChildren(new Option("Pilih Satpam", ""),
+        ...candidates.map(account => new Option(account.full_name, account.id)));
+      select.value = guard.user_id || "";
+      const syncPhone = () => {
+        phone.value = candidates.find(account => account.id === select.value)?.phone || "";
+      };
+      select.onchange = syncPhone;
+      syncPhone();
     }
-    guardForm.elements.start.value = shift.start;
+    byId("guardStart").value = shift.start;
     guardForm.elements.hours.value = shift.hours;
     guardForm.querySelector("button").disabled = false;
   } catch (error) {
