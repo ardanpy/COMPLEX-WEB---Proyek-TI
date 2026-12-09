@@ -64,8 +64,11 @@ async function loadHome() {
     byId("profilNama").textContent = "Halo, " + name;
     byId("topbarUsername").textContent = name;
     byId("profilBadgeCluster").textContent = roleNames[user.role] || user.role;
-    byId("profilBadgeBlok").textContent = user.unit?.block || "—";
+    byId("profilBadgeBlok").textContent = user.unit?.block ? "JL. " + user.unit.block : "—";
     byId("profilBadgeNoRumah").textContent = user.unit?.house_number || "—";
+    for (const id of ["profilBadgeBlok", "profilBadgeNoRumah"]) {
+      byId(id).style.display = user.role === "admin" ? "none" : "";
+    }
     byId("cardIuran").style.display = user.role === "warga" ? "" : "none";
     if (user.role === "warga") {
       const count = stats?.my_unpaid_dues ?? 0;
