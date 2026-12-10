@@ -4782,3 +4782,11 @@ textarea {
     font-size: 17px;
   }
 }
+#homeAnnouncements {
+  padding: 16px;
+  margin: 12px 0;
+}
+
+#homeAnnouncements summary { cursor: pointer; }
+#homeAnnouncements details { margin-top: 6px; }
+#homeAnnouncementList p { white-space: pre-wrap; overflow-wrap: anywhere; }

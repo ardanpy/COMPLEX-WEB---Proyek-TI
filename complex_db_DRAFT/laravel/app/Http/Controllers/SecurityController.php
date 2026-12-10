@@ -9,7 +9,7 @@ use App\Support\UploadException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\DB as Database;
 use Illuminate\Support\Facades\Storage;
 
 /** Role security (satpam): absen foto, laporan warga (lihat + ubah status), tamu aktif. Detail: docs/SECURITY_ROLE.md */
@@ -45,7 +45,7 @@ class SecurityController extends Controller
     public function status(Request $r): JsonResponse
     {
         $a = $this->me($r);
-        $row = Db::as($a->id, fn () => DB::selectOne('select check_in_at from security_attendance where user_id = ?::uuid and check_out_at is null', [$a->id]));
+        $row = Db::as($a->id, fn () => Database::selectOne('select check_in_at from security_attendance where user_id = ?::uuid and check_out_at is null', [$a->id]));
         return response()->json(['on_duty' => (bool) $row, 'since' => $row->check_in_at ?? null, 'server_time' => now()->toIso8601String()]);
     }
 
@@ -55,7 +55,7 @@ class SecurityController extends Controller
         try { $key = $this->storePhoto($r); } catch (UploadException $e) { return response()->json(['error' => $e->getMessage()], 400); }
         try {
             // check_in_at TIDAK dikirim klien: diisi jam server oleh trigger.
-            $row = Db::as($a->id, fn () => DB::selectOne(
+            $row = Db::as($a->id, fn () => Database::selectOne(
                 'insert into security_attendance (user_id, check_in_photo_key, note) values (?::uuid, ?, ?) returning id, check_in_at',
                 [$a->id, $key, $this->note($r)]));
         } catch (QueryException $e) {
@@ -71,7 +71,7 @@ class SecurityController extends Controller
         $a = $this->me($r);
         try { $key = $this->storePhoto($r); } catch (UploadException $e) { return response()->json(['error' => $e->getMessage()], 400); }
         try {
-            $row = Db::as($a->id, fn () => DB::selectOne(
+            $row = Db::as($a->id, fn () => Database::selectOne(
                 'update security_attendance set check_out_photo_key = ?, note = coalesce(?, note)
                   where user_id = ?::uuid and check_out_at is null returning id, check_in_at, check_out_at',
                 [$key, $this->note($r), $a->id]));
@@ -83,7 +83,7 @@ class SecurityController extends Controller
     public function attendance(Request $r): JsonResponse
     {
         $a = $this->me($r); $limit = $this->int($r, 'limit', 30, 1, 100); $offset = $this->int($r, 'offset', 0, 0, 100000);
-        $rows = Db::as($a->id, fn () => DB::select(
+        $rows = Db::as($a->id, fn () => Database::select(
             'select id, check_in_at, check_in_photo_key, check_out_at, check_out_photo_key, note, on_duty, duration_minutes
                from v_security_attendance where user_id = ?::uuid order by check_in_at desc limit ? offset ?', [$a->id, $limit, $offset]));
         return response()->json(['items' => $rows]);
@@ -96,7 +96,7 @@ class SecurityController extends Controller
         if ($status !== null && !in_array($status, self::STATUSES, true)) return response()->json(['error' => 'Status tidak valid.'], 400);
         if ($cat !== null && !in_array($cat, self::CATS, true)) return response()->json(['error' => 'Kategori tidak valid.'], 400);
         $limit = $this->int($r, 'limit', 20, 1, 100); $offset = $this->int($r, 'offset', 0, 0, 100000);
-        $rows = Db::as($a->id, fn () => DB::select(
+        $rows = Db::as($a->id, fn () => Database::select(
             'select v.id, v.category, v.title, v.description, v.location_text, b.name as block, v.incident_date, v.status, v.reporter_name, v.created_at
                from v_reports_for_security v left join blocks b on b.id = v.block_id
               where (?::report_status is null or v.status = ?::report_status) and (?::report_category is null or v.category = ?::report_category)
@@ -108,7 +108,7 @@ class SecurityController extends Controller
     {
         if (!Tok::isUuid($id)) return response()->json(['error' => 'ID tidak valid.'], 400);
         $a = $this->me($r);
-        $row = Db::as($a->id, fn () => DB::selectOne(
+        $row = Db::as($a->id, fn () => Database::selectOne(
             'select v.id, v.category, v.title, v.description, v.location_text, b.name as block, v.incident_date, v.status, v.reporter_name, v.created_at, v.updated_at
                from v_reports_for_security v left join blocks b on b.id = v.block_id where v.id = ?::uuid', [$id]));
         return $row ? response()->json($row) : response()->json(['error' => 'Laporan tidak ditemukan.'], 404);
@@ -122,7 +122,7 @@ class SecurityController extends Controller
             return response()->json(['error' => 'Data tidak valid.'], 400);
         }
         $a = $this->me($r);
-        $st = Db::as($a->id, fn () => DB::selectOne('select fn_security_set_report_status(?::uuid, ?::report_status, ?) as st', [$id, $status, $note])->st);
+        $st = Db::as($a->id, fn () => Database::selectOne('select fn_security_set_report_status(?::uuid, ?::report_status, ?) as st', [$id, $status, $note])->st);
         return match ($st) {
             'ok'        => response()->json(['ok' => true]),
             'not_found' => response()->json(['error' => 'Laporan tidak ditemukan.'], 404),
@@ -133,11 +133,28 @@ class SecurityController extends Controller
         };
     }
 
+    public function guards(Request $r): JsonResponse
+    {
+        $a = $this->me($r);
+        $data = Db::as($a->id, fn () => [
+            "guards" => Database::select("select slot, user_id, name, phone from v_guard_contacts order by slot"),
+            "shift" => Database::selectOne("select to_char(shift_start, 'HH24:MI') as start, shift_hours as hours, configured from security_shift_config where id"),
+        ]);
+        if ($a->role === 'admin') {
+            $data['candidates'] = Db::as($a->id, fn () => Database::select(
+                "select id, full_name, phone from users where role = 'security' and status = 'aktif'
+                 and phone is not null order by full_name, id"));
+        } else {
+            foreach ($data['guards'] as $guard) unset($guard->user_id);
+        }
+        return response()->json($data);
+    }
+
     // ---------- Tamu aktif (cek di gerbang) ----------
     public function guests(Request $r): JsonResponse
     {
         $a = $this->me($r);
-        $rows = Db::as($a->id, fn () => DB::select(
+        $rows = Db::as($a->id, fn () => Database::select(
             "select g.id, g.visitor_name, g.visitor_address, g.vehicle_plate, b.name as host_block, g.host_house, g.host_name, g.purpose, g.visit_start, g.valid_until
                from guest_visits g join blocks b on b.id = g.host_block_id
               where g.status = 'aktif' and g.valid_until > now() order by g.created_at desc limit 100"));
@@ -149,7 +166,7 @@ class SecurityController extends Controller
     {
         $a = $this->me($r);
         if (!ImageSanitizer::validKey($key)) return response()->json(['error' => 'Tidak ditemukan.'], 404);
-        $ok = Db::as($a->id, fn () => DB::selectOne(
+        $ok = Db::as($a->id, fn () => Database::selectOne(
             'select 1 as ok from v_security_attendance where check_in_photo_key = ? or check_out_photo_key = ? limit 1', [$key, $key]));
         $disk = Storage::disk('local');
         if (!$ok || !$disk->exists("attendance/$key")) return response()->json(['error' => 'Tidak ditemukan.'], 404);

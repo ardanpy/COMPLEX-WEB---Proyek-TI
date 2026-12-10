@@ -312,11 +312,10 @@
         </div>
 
         <div class="topbar-actions">
-          <button
+          <a href="pesan.html"
             class="topbar-action-btn"
             id="btnMsg"
             aria-label="Pesan"
-            onclick="showPlaceholder('Pesan')"
           >
             <svg
               viewBox="0 0 24 24"
@@ -330,16 +329,12 @@
 
               <polyline points="2,4 12,13 22,4" />
             </svg>
-          </button>
+          </a>
 
-          <button
+          <a href="notifikasi.html"
             class="topbar-action-btn"
             id="btnNotif"
             aria-label="Notifikasi"
-            onclick="
-              window.location.assign('notifikasi.html');
-              return false;
-            "
           >
             <span class="notif-dot"></span>
 
@@ -355,13 +350,12 @@
 
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
-          </button>
+          </a>
 
-          <button
+          <a href="profil.html"
             class="topbar-action-btn"
             id="btnSettings"
             aria-label="Pengaturan"
-            onclick="showPlaceholder('Pengaturan')"
           >
             <svg
               viewBox="0 0 24 24"
@@ -377,7 +371,7 @@
                 d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
               />
             </svg>
-          </button>
+          </a>
 
           <a
             href="profil.html"
@@ -408,11 +402,18 @@
       <!-- ===== CONTENT AREA ===== -->
 
       <main class="dashboard-content" role="main">
+        <p id="homeStatus" role="status">Memuat beranda…</p>
+        <div id="homeContent" hidden>
         <!-- Breadcrumb -->
 
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <span>Beranda</span>
         </nav>
+        <p id="adminAccess" hidden><a href="admin.html" class="btn btn-outline">Kelola akun</a></p>
+        <section id="homeAnnouncements" class="card" hidden aria-labelledby="homeAnnouncementsTitle">
+          <h2 id="homeAnnouncementsTitle">Pengumuman</h2>
+          <div id="homeAnnouncementList"></div>
+        </section>
 
         <!-- ===== ROW 1: Kartu Profil + Notif Iuran ===== -->
 
@@ -483,18 +484,12 @@
                 </div>
               </div>
 
-              <span class="badge badge-belum-bayar">Belum dibayar</span>
+              <span class="badge badge-belum-bayar" id="duesStatus"></span>
             </div>
 
-            <button
-              class="btn btn-outline-sm"
-              id="btnLihatIuran"
-              onclick="showPlaceholder('Detail Iuran')"
-            >
-              Lihat
-            </button>
+            <a class="btn btn-outline-sm" id="btnLihatIuran" href="profil.html#iuran">Lihat</a>
           </div>
-        </div>
+        </a>
 
         <!-- ===== MENU CEPAT ===== -->
 
@@ -614,109 +609,12 @@
           <div class="section-header">
             <h2 class="section-title" id="acaraTitle">Acara Mendatang</h2>
 
-            <button
-              class="btn-text-link"
-              onclick="showPlaceholder('Daftar Acara')"
-            >
-              Lihat Semua
-            </button>
+            <button type="button" class="btn-text-link" id="showAllEvents" aria-controls="events" aria-expanded="false" hidden>Lihat semua</button>
           </div>
 
-          <div class="acara-grid">
-            <!-- Acara 1 -->
-
-            <div class="acara-card" id="acara1">
-              <div class="acara-date">
-                <span class="acara-day">30</span>
-
-                <span class="acara-month">Jun</span>
-              </div>
-
-              <div class="acara-info">
-                <p class="acara-name">Gotong Royong Mingguan</p>
-
-                <p class="acara-detail">
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-
-                  07.00 WIB · Area Taman Blok A–D
-                </p>
-              </div>
-            </div>
-
-            <!-- Acara 2 -->
-
-            <div class="acara-card" id="acara2">
-              <div class="acara-date acara-date-alt">
-                <span class="acara-day">03</span>
-
-                <span class="acara-month">Jul</span>
-              </div>
-
-              <div class="acara-info">
-                <p class="acara-name">Pengajian Masjid Al-Husna</p>
-
-                <p class="acara-detail">
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-
-                  19.30 WIB · Masjid Al-Husna Blok B
-                </p>
-              </div>
-            </div>
-
-            <!-- Acara 3 -->
-
-            <div class="acara-card" id="acara3">
-              <div class="acara-date acara-date-placeholder">
-                <span class="acara-day">—</span>
-
-                <span class="acara-month">—</span>
-              </div>
-
-              <div class="acara-info">
-                <p class="acara-name">Nama Acara Berikutnya</p>
-
-                <p class="acara-detail">
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-
-                  Waktu dan lokasi acara
-                </p>
-              </div>
-            </div>
-          </div>
+          <div class="acara-grid" id="events"></div>
         </section>
+        </div>
       </main>
     </div>
 
@@ -775,118 +673,7 @@
 
     <script src="js/app.js"></script>
 
-    <script src="js/complex-profile.js"></script>
-
-    <script src="js/dashboard.js"></script>
-
-    <script>
-      // Fallback sinkronisasi identitas: membaca data yang disimpan oleh Login.
-
-      // Script ini sengaja mandiri agar greeting tetap berubah meskipun dashboard.js gagal dimuat.
-
-      (function () {
-        function readJson(storage, key) {
-          try {
-            var raw = storage.getItem(key);
-
-            var value = raw ? JSON.parse(raw) : {};
-
-            return value && typeof value === "object" ? value : {};
-          } catch (error) {
-            return {};
-          }
-        }
-
-        function readValue(storage, key) {
-          try {
-            return (storage.getItem(key) || "").trim();
-          } catch (error) {
-            return "";
-          }
-        }
-
-        function firstNonEmpty() {
-          for (var i = 0; i < arguments.length; i++) {
-            if (typeof arguments[i] === "string" && arguments[i].trim())
-              return arguments[i].trim();
-          }
-
-          return "";
-        }
-
-        function renderIdentityFromStorage() {
-          var active = readJson(sessionStorage, "cx_active_profile");
-
-          var stored = readJson(localStorage, "cx_profile");
-
-          var profile = {
-            nama: firstNonEmpty(
-              active.nama,
-
-              readValue(sessionStorage, "cx_nama"),
-
-              stored.nama,
-
-              readValue(localStorage, "cx_nama"),
-
-              active.namaLengkap,
-
-              stored.namaLengkap,
-            ),
-
-            blok: firstNonEmpty(
-              active.blok,
-
-              readValue(sessionStorage, "cx_blok"),
-
-              stored.blok,
-
-              readValue(localStorage, "cx_blok"),
-            ),
-
-            noRumah: firstNonEmpty(
-              active.noRumah,
-
-              readValue(sessionStorage, "cx_noRumah"),
-
-              stored.noRumah,
-
-              readValue(localStorage, "cx_noRumah"),
-            ),
-          };
-
-          var firstName = profile.nama
-            ? profile.nama.split(/\s+/)[0]
-            : "Pengguna";
-
-          var greeting = document.getElementById("profilNama");
-
-          var topbarName = document.getElementById("topbarUsername");
-
-          var blockBadge = document.getElementById("profilBadgeBlok");
-
-          var houseBadge = document.getElementById("profilBadgeNoRumah");
-
-          if (greeting) greeting.textContent = "Halo, " + firstName;
-
-          if (topbarName) topbarName.textContent = firstName;
-
-          if (blockBadge)
-            blockBadge.textContent = profile.blok
-              ? "BLOK " + profile.blok.toUpperCase()
-              : "BLOK —";
-
-          if (houseBadge) houseBadge.textContent = profile.noRumah || "—";
-        }
-
-        renderIdentityFromStorage();
-
-        window.addEventListener("pageshow", renderIdentityFromStorage);
-
-        window.addEventListener("focus", renderIdentityFromStorage);
-
-        window.addEventListener("storage", renderIdentityFromStorage);
-      })();
-    </script>
+    <script type="module" src="js/navigation.js"></script>
+    <script type="module" src="js/beranda.js"></script>
   </body>
 </html>

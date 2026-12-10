@@ -1,0 +1,270 @@
+<!doctype html>
+
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>COMPLEX - Lapor Tamu | Tanpa perlu akun</title>
+
+    <meta
+      name="description"
+      content="Formulir Lapor Tamu COMPLEX untuk tamu komplek. Isi data kunjungan tanpa membuat akun; laporan berlaku 24 jam."
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/auth-brand-photo.css" />
+
+    <link rel="stylesheet" href="css/login-local.css" />
+  </head>
+
+  <body class="auth-body auth-login-page">
+    <!-- ======================================================
+
+       HALAMAN LAPOR TAMU (tanpa akun)
+
+       Sesi tamu dibuat server dan berlaku 24 jam. Tamu tidak
+
+       memiliki akun dan hanya dapat melihat laporannya sendiri.
+
+  ======================================================= -->
+
+    <div class="auth-container">
+      <!-- Kolom Kiri: Branding -->
+
+      <div class="auth-brand auth-brand-photo">
+        <div class="brand-content">
+          <div class="brand-logo">
+            <img
+              class="brand-logo-image"
+              src="assets/complex-houselogo.png"
+              alt="Simbol rumah COMPLEX"
+              width="64"
+              height="64"
+            />
+          </div>
+
+          <h1 class="brand-name">
+            <span class="brand-name-main">Comple</span
+            ><span class="brand-name-accent">X</span>
+          </h1>
+
+          <p class="brand-tagline">Lapor tamu tanpa perlu akun</p>
+
+          <div class="brand-features">
+            <div class="brand-feature-item">
+              <span class="brand-feature-icon">🛡️</span>
+
+              <span>Data kunjungan tercatat pos keamanan</span>
+            </div>
+
+            <div class="brand-feature-item">
+              <span class="brand-feature-icon">⏳</span>
+
+              <span>Laporan berlaku 24 jam</span>
+            </div>
+
+            <div class="brand-feature-item">
+              <span class="brand-feature-icon">🔔</span>
+
+              <span>Warga tujuan ikut diberi tahu</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kolom Kanan: Formulir Lapor Tamu -->
+
+      <div class="auth-form-panel">
+        <div class="auth-card">
+          <div class="auth-card-header">
+            <p class="auth-greeting">Selamat datang di komplek 👋</p>
+
+            <h2 class="auth-title">Lapor Tamu</h2>
+          </div>
+
+          <p id="guestSessionStatus" role="status">Menyiapkan sesi kunjungan…</p>
+          <button id="guestRetry" type="button" class="btn btn-outline btn-block" hidden>Coba lagi</button>
+          <form id="guestForm" class="auth-form" hidden>
+            <div class="form-group" id="fg-guest-name">
+              <label for="guestName" class="form-label">
+                Nama tamu <span class="required-mark">*</span>
+              </label>
+
+              <input
+                type="text"
+                id="guestName"
+                name="guestName"
+                class="form-input"
+                placeholder="Nama lengkap Anda"
+                maxlength="100"
+                required
+              />
+
+              <span class="form-error" id="err-guest-name"></span>
+            </div>
+
+            <div class="form-group" id="fg-guest-address">
+              <label for="guestAddress" class="form-label">
+                Alamat tamu <span class="required-mark">*</span>
+              </label>
+
+              <input
+                type="text"
+                id="guestAddress"
+                name="guestAddress"
+                class="form-input"
+                placeholder="Kota atau alamat asal"
+                maxlength="200"
+                required
+              />
+
+              <span class="form-error" id="err-guest-address"></span>
+            </div>
+
+            <div class="form-group" id="fg-guest-block">
+              <label for="guestBlock" class="form-label">
+                Blok tujuan <span class="required-mark">*</span>
+              </label>
+
+              <select id="guestBlock" name="guestBlock" class="form-input form-select" required>
+                <option value="">Pilih blok</option>
+              </select>
+
+              <span class="form-error" id="err-guest-block"></span>
+            </div>
+
+            <div class="form-group" id="fg-guest-house">
+              <label for="guestHouse" class="form-label">
+                Nomor rumah tujuan <span class="required-mark">*</span>
+              </label>
+
+              <input
+                type="text"
+                id="guestHouse"
+                name="guestHouse"
+                class="form-input"
+                placeholder="Contoh: 52"
+                maxlength="10"
+                required
+              />
+
+              <span class="form-error" id="err-guest-house"></span>
+            </div>
+
+            <div class="form-group" id="fg-guest-host">
+              <label for="guestHost" class="form-label">Warga yang dituju</label>
+
+              <input
+                type="text"
+                id="guestHost"
+                name="guestHost"
+                class="form-input"
+                placeholder="Nama warga (opsional)"
+                maxlength="100"
+              />
+
+              <span class="form-error" id="err-guest-host"></span>
+            </div>
+
+            <div class="form-group" id="fg-guest-purpose">
+              <label for="guestPurpose" class="form-label">
+                Keperluan <span class="required-mark">*</span>
+              </label>
+
+              <input
+                type="text"
+                id="guestPurpose"
+                name="guestPurpose"
+                class="form-input"
+                placeholder="Contoh: Mengantar paket"
+                maxlength="300"
+                required
+              />
+
+              <span class="form-error" id="err-guest-purpose"></span>
+            </div>
+
+            <div class="form-group" id="fg-guest-phone">
+              <label for="guestPhone" class="form-label">Nomor telepon</label>
+
+              <input
+                type="tel"
+                id="guestPhone"
+                name="guestPhone"
+                class="form-input"
+                placeholder="Contoh: 08xxxxxxxxxx"
+                maxlength="20"
+              />
+
+              <span class="form-error" id="err-guest-phone"></span>
+            </div>
+
+            <div class="form-group" id="fg-guest-plate">
+              <label for="guestPlate" class="form-label">Nomor kendaraan</label>
+
+              <input
+                type="text"
+                id="guestPlate"
+                name="guestPlate"
+                class="form-input"
+                placeholder="Contoh: B 1234 ABC"
+                maxlength="12"
+              />
+
+              <span class="form-error" id="err-guest-plate"></span>
+            </div>
+
+            <button type="submit" id="btnGuestSubmit" class="btn btn-primary btn-block">
+              Kirim laporan tamu
+            </button>
+          </form>
+
+          <!-- Laporan aktif dari sesi tamu ini -->
+
+          <div id="guestActive" class="auth-form" hidden>
+            <p class="auth-switch-text" id="guestActiveInfo"></p>
+
+            <button type="button" id="btnGuestEnd" class="btn btn-outline btn-block">
+              Tandai kunjungan selesai
+            </button>
+            <button type="button" id="btnGuestCancel" class="btn btn-outline btn-block">Batalkan kunjungan</button>
+          </div>
+
+          <p class="auth-switch-text">
+            Laporan ini berlaku 24 jam dan hanya dapat Anda lihat dari peramban
+            ini. Warga tujuan serta pengurus akan menerima pemberitahuan.
+          </p>
+
+          <section id="guestHistory" aria-labelledby="guestHistoryTitle" hidden>
+            <h3 id="guestHistoryTitle">Riwayat kunjungan</h3>
+            <ul id="guestHistoryList"></ul>
+          </section>
+          <section id="guestNews" aria-labelledby="guestNewsTitle" hidden>
+            <h3 id="guestNewsTitle">Pengumuman komplek</h3>
+            <div id="guestNewsList"></div>
+          </section>
+          <div class="sigap-divider-line"></div>
+
+          <a class="btn btn-outline btn-block" id="btnGuestToLogin" href="index.html">Kembali ke login</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+
+    <div id="toastNotif" class="toast-notif" role="alert" aria-live="polite"></div>
+
+    <script type="module" src="js/tamu.js"></script>
+  </body>
+</html>

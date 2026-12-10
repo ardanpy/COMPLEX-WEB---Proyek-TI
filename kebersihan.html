@@ -162,13 +162,8 @@
         </a>
         <a
           class="sidebar-nav-item"
-          href="#"
+          href="fasilitas.html"
           id="nav-fasilitas"
-          onclick="
-            showPlaceholder('Fasilitas');
-
-            return false;
-          "
         >
           <svg
             class="nav-icon"
@@ -188,13 +183,8 @@
         </a>
         <a
           class="sidebar-nav-item"
-          href="#"
+          href="notifikasi.html"
           id="nav-notifikasi"
-          onclick="
-            showPlaceholder('Notifikasi');
-
-            return false;
-          "
         >
           <svg
             class="nav-icon"
@@ -275,11 +265,10 @@
           />
         </div>
         <div class="topbar-actions">
-          <button
+          <a href="pesan.html"
             aria-label="Pesan"
             class="topbar-action-btn"
             id="btnMsg"
-            onclick="showPlaceholder('Pesan')"
           >
             <svg
               fill="none"
@@ -292,12 +281,11 @@
               <rect height="16" rx="2" width="20" x="2" y="4"></rect>
               <polyline points="2,4 12,13 22,4"></polyline>
             </svg>
-          </button>
-          <button
+          </a>
+          <a href="notifikasi.html"
             aria-label="Notifikasi"
             class="topbar-action-btn"
             id="btnNotif"
-            onclick="showPlaceholder('Notifikasi')"
           >
             <span class="notif-dot"> </span>
             <svg
@@ -311,12 +299,11 @@
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
               <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
             </svg>
-          </button>
-          <button
+          </a>
+          <a href="profil.html"
             aria-label="Pengaturan"
             class="topbar-action-btn"
             id="btnSettings"
-            onclick="showPlaceholder('Pengaturan')"
           >
             <svg
               fill="none"
@@ -331,7 +318,7 @@
                 d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
               ></path>
             </svg>
-          </button>
+          </a>
           <a
             aria-label="Buka profil pengguna"
             class="topbar-avatar"
@@ -356,7 +343,7 @@
         </div>
       </header>
       <!-- ===== CONTENT AREA: HALAMAN LAPOR ===== -->
-      <main class="dashboard-content kebersihan-content" role="main">
+      <main inert class="dashboard-content kebersihan-content" role="main">
         <nav aria-label="Breadcrumb" class="kebersihan-breadcrumb">
           <a href="beranda.html"> Beranda </a>
           <span aria-hidden="true"> / </span>
@@ -612,118 +599,8 @@
       </div>
     </div>
     <script src="js/app.js"></script>
-    <script src="js/complex-profile.js"></script>
-    <script src="js/dashboard.js"></script>
-    <script>
-      // Fallback sinkronisasi identitas: membaca data yang disimpan oleh Login.
 
-      // Script ini sengaja mandiri agar greeting tetap berubah meskipun dashboard.js gagal dimuat.
-
-      (function () {
-        function readJson(storage, key) {
-          try {
-            var raw = storage.getItem(key);
-
-            var value = raw ? JSON.parse(raw) : {};
-
-            return value && typeof value === "object" ? value : {};
-          } catch (error) {
-            return {};
-          }
-        }
-
-        function readValue(storage, key) {
-          try {
-            return (storage.getItem(key) || "").trim();
-          } catch (error) {
-            return "";
-          }
-        }
-
-        function firstNonEmpty() {
-          for (var i = 0; i < arguments.length; i++) {
-            if (typeof arguments[i] === "string" && arguments[i].trim())
-              return arguments[i].trim();
-          }
-
-          return "";
-        }
-
-        function renderIdentityFromStorage() {
-          var active = readJson(sessionStorage, "cx_active_profile");
-
-          var stored = readJson(localStorage, "cx_profile");
-
-          var profile = {
-            nama: firstNonEmpty(
-              active.nama,
-
-              readValue(sessionStorage, "cx_nama"),
-
-              stored.nama,
-
-              readValue(localStorage, "cx_nama"),
-
-              active.namaLengkap,
-
-              stored.namaLengkap,
-            ),
-
-            blok: firstNonEmpty(
-              active.blok,
-
-              readValue(sessionStorage, "cx_blok"),
-
-              stored.blok,
-
-              readValue(localStorage, "cx_blok"),
-            ),
-
-            noRumah: firstNonEmpty(
-              active.noRumah,
-
-              readValue(sessionStorage, "cx_noRumah"),
-
-              stored.noRumah,
-
-              readValue(localStorage, "cx_noRumah"),
-            ),
-          };
-
-          var firstName = profile.nama
-            ? profile.nama.split(/\s+/)[0]
-            : "Pengguna";
-
-          var greeting = document.getElementById("profilNama");
-
-          var topbarName = document.getElementById("topbarUsername");
-
-          var blockBadge = document.getElementById("profilBadgeBlok");
-
-          var houseBadge = document.getElementById("profilBadgeNoRumah");
-
-          if (greeting) greeting.textContent = "Halo, " + firstName;
-
-          if (topbarName) topbarName.textContent = firstName;
-
-          if (blockBadge)
-            blockBadge.textContent = profile.blok
-              ? "BLOK " + profile.blok.toUpperCase()
-              : "BLOK —";
-
-          if (houseBadge) houseBadge.textContent = profile.noRumah || "—";
-        }
-
-        renderIdentityFromStorage();
-
-        window.addEventListener("pageshow", renderIdentityFromStorage);
-
-        window.addEventListener("focus", renderIdentityFromStorage);
-
-        window.addEventListener("storage", renderIdentityFromStorage);
-      })();
-    </script>
-    <script src="js/navigation.js"></script>
-    <script src="js/kebersihan.js"></script>
+    <script type="module" src="js/navigation.js"></script>
+    <script type="module" src="js/dashboard.js"></script>
   </body>
 </html>

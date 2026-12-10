@@ -1,0 +1,67 @@
+import { api } from "./api.js";
+import { goToLogin } from "./logout.js";
+
+const pages = {
+  "lapor.html": () => import("./lapor.js"),
+  "kebersihan.html": () => import("./kebersihan.js"),
+  "fasilitas.html": () => import("./fasilitas.js"),
+  "komunitas.html": () => import("./komunitas.js"),
+  "pesan.html": () => import("./pesan.js"),
+  "profil.html": () => import("./profil.js"),
+  "sigap.html": () => import("./sigap.js"),
+  "keamanan.html": () => import("./keamanan.js"),
+};
+const securityPages = new Set(["keamanan.html", "profil.html", "sigap.html", "notifikasi.html", "pesan.html"]);
+const page = location.pathname.split("/").pop();
+
+async function request(path, { method = "GET", body } = {}) {
+  try {
+    const data = await api(path.replace(/^\/api\//, "/"), { method, body, csrf: method !== "GET" });
+    return { ok: true, data };
+  } catch (error) {
+    if (error.status === 401) goToLogin();
+    return { ok: false, status: error.status, data: { error: error.message } };
+  }
+}
+
+async function start() {
+  try {
+    const { profile } = await api("/profile");
+    if (profile.role === "security" && !securityPages.has(page)) {
+      location.replace("keamanan.html");
+      return;
+    }
+    window.CX = { api: request, user: profile, isAdmin: profile.role === "admin" };
+    const username = document.getElementById("topbarUsername");
+    if (username) username.textContent = profile.name;
+    for (const [id, label] of Object.entries({ profilNama: "Halo, " + profile.name,
+      profilBadgeBlok: profile.block || "—", profilBadgeNoRumah: profile.house_number || "—" })) {
+      const element = document.getElementById(id);
+      if (element) element.textContent = label;
+    }
+    if (profile.role === "security") {
+      for (const key of ["lapor", "kebersihan", "fasilitas", "komunitas"]) {
+        const link = document.getElementById("nav-" + key);
+        if (link) link.hidden = true;
+      }
+    }
+    await pages[page]?.();
+    const main = document.querySelector("main");
+    if (main) main.inert = false;
+    window.CX.ready = true;
+  } catch (error) {
+    if (error.status === 401) goToLogin();
+    else {
+      const feedback = document.createElement("p");
+      feedback.setAttribute("role", "alert");
+      feedback.textContent = error.message;
+      (document.querySelector("main") || document.body).prepend(feedback);
+    }
+  }
+}
+
+window.addEventListener("pageshow", event => {
+  if (event.persisted) location.reload();
+});
+
+start();

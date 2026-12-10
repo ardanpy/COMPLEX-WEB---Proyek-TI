@@ -141,14 +141,9 @@
         </a>
 
         <a
-          href="#"
+          href="lapor.html"
           class="sidebar-nav-item"
           id="nav-lapor"
-          onclick="
-            showPlaceholder('Lapor');
-
-            return false;
-          "
         >
           <svg
             class="nav-icon"
@@ -176,14 +171,9 @@
         </a>
 
         <a
-          href="#"
+          href="kebersihan.html"
           class="sidebar-nav-item"
           id="nav-kebersihan"
-          onclick="
-            showPlaceholder('Kebersihan');
-
-            return false;
-          "
         >
           <svg
             class="nav-icon"
@@ -205,14 +195,9 @@
         </a>
 
         <a
-          href="#"
+          href="fasilitas.html"
           class="sidebar-nav-item"
           id="nav-fasilitas"
-          onclick="
-            showPlaceholder('Fasilitas');
-
-            return false;
-          "
         >
           <svg
             class="nav-icon"
@@ -236,14 +221,9 @@
         </a>
 
         <a
-          href="#"
+          href="notifikasi.html"
           class="sidebar-nav-item"
           id="nav-notifikasi"
-          onclick="
-            showPlaceholder('Notifikasi');
-
-            return false;
-          "
         >
           <svg
             class="nav-icon"
@@ -344,11 +324,10 @@
         </div>
 
         <div class="topbar-actions">
-          <button
+          <a href="pesan.html"
             class="topbar-action-btn"
             id="btnMsg"
             aria-label="Pesan"
-            onclick="showPlaceholder('Pesan')"
           >
             <svg
               viewBox="0 0 24 24"
@@ -362,13 +341,12 @@
 
               <polyline points="2,4 12,13 22,4" />
             </svg>
-          </button>
+          </a>
 
-          <button
+          <a href="notifikasi.html"
             class="topbar-action-btn"
             id="btnNotif"
             aria-label="Notifikasi"
-            onclick="showPlaceholder('Notifikasi')"
           >
             <span class="notif-dot"></span>
 
@@ -384,13 +362,12 @@
 
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
-          </button>
+          </a>
 
-          <button
+          <a href="profil.html"
             class="topbar-action-btn"
             id="btnSettings"
             aria-label="Pengaturan"
-            onclick="showPlaceholder('Pengaturan')"
           >
             <svg
               viewBox="0 0 24 24"
@@ -406,7 +383,7 @@
                 d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
               />
             </svg>
-          </button>
+          </a>
 
           <a
             href="profil.html"
@@ -436,7 +413,7 @@
 
       <!-- ===== CONTENT AREA ===== -->
 
-      <main class="dashboard-content profile-content" role="main">
+      <main inert class="dashboard-content profile-content" role="main">
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <a class="breadcrumb-link" href="beranda.html">Beranda</a>
 
@@ -599,6 +576,8 @@
               </svg>
             </div>
 
+            <img id="profilePhoto" alt="Foto profil" width="72" height="72" hidden>
+<label>Ubah foto profil <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp"></label>
             <h2 class="profile-summary-name" id="profileDisplayName">
               Nama Pengguna
             </h2>
@@ -828,8 +807,7 @@
                     <path d="M12 8h.01" />
                   </svg>
 
-                  Data profil demo disimpan di browser ini. Sistem belum
-                  terhubung ke server atau database.
+                  Pengurus memperbarui email, blok, dan nomor rumah.
                 </div>
 
                 <div class="profile-form-actions">
@@ -904,7 +882,28 @@
           </section>
         </section>
 
-        <section
+
+      <section
+          class="profile-guidance-section"
+          id="iuran"
+          aria-labelledby="profileDuesTitle"
+        >
+          <div class="profile-guidance-heading">
+            <div>
+              <p class="profile-eyebrow">IURAN RUMAH</p>
+
+              <h2 id="profileDuesTitle">Tagihan dan bukti bayar</h2>
+
+              <p>
+                Tagihan diterbitkan pengurus. Setelah membayar, unggah fotonya
+                di sini untuk diverifikasi.
+              </p>
+            </div>
+          </div>
+
+          <div class="status-list" id="duesList" aria-live="polite"></div>
+        </section>
+<section
           class="profile-guidance-section"
           aria-labelledby="profileGuidanceTitle"
         >
@@ -983,16 +982,85 @@
                   <path d="m9 12 2 2 4-4" /></svg
               ></span>
 
-              <h3>Data tersimpan lokal</h3>
+              <h3>Keamanan akun</h3>
 
               <p>
-                Versi demo menyimpan data di browser ini, bukan server. Hindari
-                memasukkan informasi yang sangat sensitif.
+                Data profil tersimpan di server komplek, bukan di browser ini.
+                Ganti password secara berkala, terutama bila akun pernah dipakai
+                di perangkat orang lain.
               </p>
+
+              <button class="btn btn-outline" id="btnUbahPassword" type="button">
+                Ubah password
+              </button>
+
+              <form class="profile-form" id="passwordForm" style="display: none">
+                <div class="form-group" id="pf-fg-pwlama">
+                  <label class="form-label" for="passwordLama">
+                    Password saat ini <span class="required-mark">*</span>
+                  </label>
+
+                  <input
+                    class="form-input"
+                    id="passwordLama"
+                    name="passwordLama"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                  />
+
+                  <span class="form-error" id="pf-err-pwlama"></span>
+                </div>
+
+                <div class="form-group" id="pf-fg-pwbaru">
+                  <label class="form-label" for="passwordBaru">
+                    Password baru <span class="required-mark">*</span>
+                  </label>
+
+                  <input
+                    class="form-input"
+                    id="passwordBaru"
+                    name="passwordBaru"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="12"
+                    required
+                  />
+
+                  <span class="form-error" id="pf-err-pwbaru"></span>
+                </div>
+
+                <div class="form-group" id="pf-fg-pwulang">
+                  <label class="form-label" for="passwordUlang">
+                    Ulangi password baru <span class="required-mark">*</span>
+                  </label>
+
+                  <input
+                    class="form-input"
+                    id="passwordUlang"
+                    name="passwordUlang"
+                    type="password"
+                    autocomplete="new-password"
+                    required
+                  />
+
+                  <span class="form-error" id="pf-err-pwulang"></span>
+                </div>
+
+                <button class="btn btn-primary" id="btnSimpanPassword" type="submit">
+                  Simpan password baru
+                </button>
+
+                <small>
+                  Minimal 12 karakter dan tidak boleh memuat bagian email atau
+                  nama Anda. Perangkat lain akan dikeluarkan setelah password
+                  berubah.
+                </small>
+              </form>
             </article>
           </div>
         </section>
-      </main>
+</main>
     </div>
 
     <!-- Toast Notification -->
@@ -1050,132 +1118,9 @@
 
     <script src="js/app.js"></script>
 
-    <script src="js/complex-profile.js"></script>
 
-    <script src="js/profile.js"></script>
 
-    <script>
-      // Fallback pengisian awal jika helper eksternal terlambat/gagal dimuat.
-
-      (function () {
-        function parse(storage, key) {
-          try {
-            return JSON.parse(storage.getItem(key) || "{}") || {};
-          } catch (error) {
-            return {};
-          }
-        }
-
-        function read(storage, key) {
-          try {
-            return (storage.getItem(key) || "").trim();
-          } catch (error) {
-            return "";
-          }
-        }
-
-        function choose() {
-          for (var i = 0; i < arguments.length; i++)
-            if (String(arguments[i] || "").trim())
-              return String(arguments[i]).trim();
-
-          return "";
-        }
-
-        function fillInitialProfile() {
-          var active = parse(sessionStorage, "cx_active_profile");
-
-          var stored = parse(localStorage, "cx_profile");
-
-          var profile = {
-            nama: choose(
-              active.nama,
-
-              read(sessionStorage, "cx_nama"),
-
-              stored.nama,
-
-              read(localStorage, "cx_nama"),
-            ),
-
-            telp: choose(
-              active.telp,
-
-              read(sessionStorage, "cx_telp"),
-
-              stored.telp,
-
-              read(localStorage, "cx_telp"),
-            ),
-
-            email: choose(
-              active.email,
-
-              read(sessionStorage, "cx_email"),
-
-              stored.email,
-
-              read(localStorage, "cx_email"),
-            ),
-
-            blok: choose(
-              active.blok,
-
-              read(sessionStorage, "cx_blok"),
-
-              stored.blok,
-
-              read(localStorage, "cx_blok"),
-            ),
-
-            noRumah: choose(
-              active.noRumah,
-
-              read(sessionStorage, "cx_noRumah"),
-
-              stored.noRumah,
-
-              read(localStorage, "cx_noRumah"),
-            ),
-          };
-
-          var ids = {
-            nama: "profileNama",
-
-            telp: "profileTelp",
-
-            email: "profileEmail",
-
-            blok: "profileBlok",
-
-            noRumah: "profileNoRumah",
-          };
-
-          Object.keys(ids).forEach(function (key) {
-            var field = document.getElementById(ids[key]);
-
-            if (field && !field.value && profile[key])
-              field.value = profile[key];
-          });
-
-          var displayName = document.getElementById("profileDisplayName");
-
-          var topbarName = document.getElementById("topbarUsername");
-
-          var firstName = profile.nama
-            ? profile.nama.split(/\s+/)[0]
-            : "Pengguna";
-
-          if (displayName && profile.nama)
-            displayName.textContent = profile.nama;
-
-          if (topbarName) topbarName.textContent = firstName;
-        }
-
-        fillInitialProfile();
-      })();
-    </script>
-
-    <script src="js/navigation.js"></script>
+    <script type="module" src="js/navigation.js"></script>
+    <script type="module" src="js/dashboard.js"></script>
   </body>
 </html>

@@ -21,7 +21,7 @@ if [ -n "$EXISTS" ]; then
 fi
 createdb "$DB"
 case "$MODE" in demo) DEVV=1;; accounts) DEVV=accounts;; clean) DEVV=0;; *) echo "MODE harus accounts|demo|clean"; exit 1;; esac
-DB="$DB" DEV="$DEVV" "$ROOT/scripts/migrate.sh"
+DB="$DB" DEV="$DEVV" bash "$ROOT/scripts/migrate.sh"
 
 # password role aplikasi: acak, disimpan di .env.local (di-ignore git), tidak dicetak ke layar
 APP_PW="$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))' 2>/dev/null || openssl rand -base64 32 | tr -d '/+=\n')"
@@ -35,7 +35,6 @@ DB_NAME=${DB}
 # Pepper HMAC untuk OTP: hanya di backend, BUKAN di DB. Ganti = semua OTP aktif tidak berlaku.
 OTP_PEPPER=$(python3 -c 'import secrets;print(secrets.token_hex(32))' 2>/dev/null || openssl rand -hex 32)
 ENV
-grep -qxs ".env.local" "$ROOT/.gitignore" 2>/dev/null || echo ".env.local" >> "$ROOT/.gitignore" 2>/dev/null || true
 echo
 echo "Selesai. DB '$DB' siap (mode: $MODE). Konfigurasi backend ada di: $ENVFILE"
 [ "$MODE" = "clean" ] || echo "Akun uji: lihat docs/SETUP_LOCAL.md (password uji hanya untuk lokal)."

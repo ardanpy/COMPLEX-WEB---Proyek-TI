@@ -1,676 +1,433 @@
-(function () {
+(() => {
   "use strict";
 
-  var REPORTS_KEY = "cx_security_reports_v1";
-  var GUARDS_KEY = "cx_security_guards_v1";
+  const $ = id => document.getElementById(id);
+  const { api, user } = window.CX;
+  const staff = user.role === "security" || user.role === "admin";
+  let reportRows = [];
 
-  var seedReports = [
-    {
-      id: "wireframe-1",
-      title: "Orang tidak dikenal di Blok B",
-      dateLabel: "Hari ini, 08.30",
-      status: "Baru",
-      location: "Blok B",
-      description:
-        "Laporan contoh dari wireframe. Keterangan tambahan belum tersedia.",
-    },
-    {
-      id: "wireframe-2",
-      title: "Gerbang utama rusak",
-      dateLabel: "Kemarin, 19.15",
-      status: "Ditangani",
-      location: "Gerbang utama",
-      description:
-        "Laporan contoh dari wireframe. Keterangan tambahan belum tersedia.",
-    },
-    {
-      id: "wireframe-3",
-      title: "Kendaraan parkir sembarangan",
-      dateLabel: "12 Okt, 14.00",
-      status: "Selesai",
-      location: "Area parkir",
-      description:
-        "Laporan contoh dari wireframe. Keterangan tambahan belum tersedia.",
-    },
-    {
-      id: "wireframe-4",
-      title: "Lampu jalan mati di Blok C",
-      dateLabel: "10 Okt, 20.40",
-      status: "Selesai",
-      location: "Blok C",
-      description:
-        "Laporan contoh dari wireframe. Keterangan tambahan belum tersedia.",
-    },
-    {
-      id: "wireframe-5",
-      title: "Patroli malam tambahan",
-      dateLabel: "08 Okt, 21.00",
-      status: "Selesai",
-      location: "Lingkungan COMPLEX",
-      description:
-        "Laporan contoh dari wireframe. Keterangan tambahan belum tersedia.",
-    },
-  ];
-
-  var defaultGuards = {
-    guards: [
-      { name: "Petugas Keamanan 1", phone: "" },
-      { name: "Petugas Keamanan 2", phone: "" },
-    ],
-    shiftStart: "07:00",
-    configured: false,
+  const labels = {
+    dikirim: "Baru",
+    diproses: "Ditangani",
+    selesai: "Selesai",
+    ditolak: "Ditolak"
   };
 
-  var reports = readStorage(REPORTS_KEY, null);
-  if (!Array.isArray(reports)) {
-    reports = seedReports.slice();
-    writeStorage(REPORTS_KEY, reports);
+  const icons = {
+    home: "M3 10 12 3l9 7 M5 9v12h14V9 M9 21v-8h6v8",
+    shield: "M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6z",
+    checked: "M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6z M8.5 12l2.5 2.5 4.5-5",
+    alert: "M10.5 4 2.8 18a2 2 0 0 0 1.8 3h14.8a2 2 0 0 0 1.8-3L13.5 4a1.7 1.7 0 0 0-3 0z M12 9v5m0 3h.01",
+    users: "M3 21v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2 M9 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z M16 5a3 3 0 0 1 0 6 M18 15a5 5 0 0 1 4 5",
+    file: "M14 2H5v20h14V7z M14 2v5h5 M8 12h8m-8 4h6",
+    bin: "M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15",
+    grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+    bell: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9 M10 21h4",
+    user: "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2",
+    logout: "M9 21H4V3h5 M9 12h12m-5-5 5 5-5 5",
+    mail: "M2 4h20v16H2z M3 6l9 7 9-7",
+    settings: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M10 3h4l.5 2 2 1 2-.6 2 3.4-1.6 1.7v3l1.6 1.7-2 3.4-2-.6-2 1-.5 2h-4l-.5-2-2-1-2 .6-2-3.4L5 13.5v-3L3.5 8.8l2-3.4 2 .6 2-1z",
+    search: "M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M16 16l5 5",
+    arrow: "M4 12h16m-6-6 6 6-6 6"
+  };
+
+  function drawIcon(host, name) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    const path = document.createElementNS(ns, "path");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    path.setAttribute("d", icons[name]);
+    svg.append(path);
+    host.replaceChildren(svg);
   }
 
-  var guardSettings = readStorage(GUARDS_KEY, null);
-  if (
-    !guardSettings ||
-    !Array.isArray(guardSettings.guards) ||
-    guardSettings.guards.length !== 2
-  ) {
-    guardSettings = clone(defaultGuards);
+  document.querySelectorAll("[data-icon]").forEach(host => {
+    drawIcon(host, host.dataset.icon);
+  });
+
+  function node(tag, className = "", text) {
+    const result = document.createElement(tag);
+    if (className) result.className = className;
+    if (text !== undefined) result.textContent = text;
+    return result;
   }
 
-  var activeFilter = "Semua";
-  var toastTimer = null;
+  let toastTimer;
 
-  function clone(value) {
-    return JSON.parse(JSON.stringify(value));
+  function toast(message) {
+    const box = $("securityToast");
+    box.textContent = message;
+    box.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => box.classList.remove("show"), 3200);
   }
 
-  function readStorage(key, fallback) {
-    try {
-      var raw = window.localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (error) {
-      return fallback;
-    }
+  function field(parent, title, value) {
+    const row = node("div", "detail-row");
+    row.append(node("small", "", title), node("span", "", value || "—"));
+    parent.append(row);
   }
 
-  function writeStorage(key, value) {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch (error) {
-      return false;
-    }
+  function stamp(value) {
+    return new Date(value).toLocaleString("id-ID", {
+      day: "numeric", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit"
+    });
   }
 
-  function byId(id) {
-    return document.getElementById(id);
+  function codeOf(value) {
+    const code = String(value || "").trim().toLowerCase();
+    if (code === "baru") return "dikirim";
+    if (code === "ditangani") return "diproses";
+    return code;
   }
 
-  function safeText(value) {
-    return String(value == null ? "" : value);
+  function permitted(status) {
+    if (status === "dikirim") return ["diproses", "selesai", "ditolak"];
+    if (status === "diproses") return ["selesai", "ditolak"];
+    return [];
   }
 
-  function showToast(message, isError) {
-    var toast = byId("securityToast");
-    if (!toast) return;
-    toast.textContent = message;
-    toast.classList.toggle("error", !!isError);
-    toast.classList.add("show");
-    if (toastTimer) window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(function () {
-      toast.classList.remove("show");
-    }, 2800);
+  function reports() {
+    return reportRows.map(row => ({
+      id: row.id, title: row.title, category: row.category[0].toUpperCase() + row.category.slice(1),
+      date: row.incident_date || row.date, location: row.location_text || row.location,
+      reporter: row.reporter_name || row.reporter, description: row.description, status: codeOf(row.status)
+    }));
   }
 
-  function statusClass(status) {
-    if (status === "Baru") return "status-baru";
-    if (status === "Ditangani") return "status-ditangani";
-    return "status-selesai";
+  async function loadReports() {
+    const response = await api(staff ? "/security/reports?limit=100" : "/reports?category=keamanan");
+    if (!response.ok) return toast(response.data.error);
+    reportRows = response.data.items || response.data.reports;
+    renderReports();
   }
 
-  function makeSvg(className) {
-    var wrap = document.createElement("span");
-    wrap.className = className;
-    wrap.setAttribute("aria-hidden", "true");
-    wrap.innerHTML =
-      '<svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.2c0 4.7 3.2 7.9 7.5 9.8 4.3-1.9 7.5-5.1 7.5-9.8V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>';
-    return wrap;
-  }
+  let filter = "";
+  let selected = null;
 
   function renderReports() {
-    var list = byId("securityReportList");
-    var empty = byId("securityEmptyState");
-    var total = byId("reportTotal");
-    if (!list) return;
+    const list = $("reportList");
+    const query = $("reportSearch").value.toLowerCase().trim();
+    const category = $("category").value;
+    list.replaceChildren();
 
-    var query = ((byId("reportSearch") && byId("reportSearch").value) || "")
-      .trim()
-      .toLowerCase();
-    var filtered = reports.filter(function (report) {
-      var matchesStatus =
-        activeFilter === "Semua" || report.status === activeFilter;
-      var searchable = [
-        report.title,
-        report.location,
-        report.description,
-        report.dateLabel,
-      ]
-        .join(" ")
-        .toLowerCase();
-      return matchesStatus && searchable.indexOf(query) !== -1;
-    });
-
-    list.textContent = "";
-    filtered.forEach(function (report) {
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = "security-report-item";
-      button.setAttribute(
-        "aria-label",
-        "Buka detail laporan: " + safeText(report.title),
-      );
-
-      button.appendChild(makeSvg("security-report-icon"));
-
-      var copy = document.createElement("span");
-      copy.className = "security-report-copy";
-
-      var title = document.createElement("strong");
-      title.className = "security-report-title";
-      title.textContent = safeText(report.title);
-
-      var meta = document.createElement("span");
-      meta.className = "security-report-meta";
-
-      var date = document.createElement("span");
-      date.textContent = safeText(report.dateLabel);
-
-      var separator = document.createElement("span");
-      separator.className = "security-meta-separator";
-      separator.setAttribute("aria-hidden", "true");
-
-      var location = document.createElement("span");
-      location.textContent = safeText(report.location || "Lokasi belum diisi");
-
-      meta.appendChild(date);
-      meta.appendChild(separator);
-      meta.appendChild(location);
-      copy.appendChild(title);
-      copy.appendChild(meta);
-
-      var badge = document.createElement("span");
-      badge.className = "security-status-badge " + statusClass(report.status);
-      badge.textContent = safeText(report.status);
-
-      button.appendChild(copy);
-      button.appendChild(badge);
-      button.addEventListener("click", function () {
-        openReportDetail(report);
+    try {
+      const visible = reports().filter(row => {
+        const text = [row.title, row.location, row.reporter, row.description].join(" ");
+        return (!filter || row.status === filter) &&
+          (!category || row.category.toLowerCase() === category) &&
+          text.toLowerCase().includes(query);
       });
-      list.appendChild(button);
-    });
 
-    if (empty) empty.hidden = filtered.length > 0;
-    if (total)
-      total.textContent =
-        filtered.length + (filtered.length === 1 ? " laporan" : " laporan");
-  }
+      for (const report of visible) {
+        const button = node("button", "report-row");
+        button.type = "button";
 
-  function setFilter(status) {
-    activeFilter = status;
-    document.querySelectorAll(".security-filter").forEach(function (button) {
-      var selected = button.getAttribute("data-status") === status;
-      button.classList.toggle("active", selected);
-      button.setAttribute("aria-pressed", selected ? "true" : "false");
-    });
-    renderReports();
-  }
+        const icon = node("span", "report-icon");
+        const iconHost = node("span");
+        iconHost.dataset.icon = "checked";
+        drawIcon(iconHost, "checked");
+        icon.append(iconHost);
 
-  function openModal(id) {
-    var modal = byId(id);
-    if (!modal) return;
-    modal.hidden = false;
-    document.body.classList.add("security-modal-open");
-    var focusTarget = modal.querySelector("input, textarea, button");
-    if (focusTarget)
-      window.setTimeout(function () {
-        focusTarget.focus();
-      }, 30);
-  }
+        const copy = node("span", "report-copy");
+        copy.append(
+          node("strong", "", report.title),
+          node("small", "", `${report.date}  ·  ${report.location}`)
+        );
 
-  function closeModal(modal) {
-    if (!modal) return;
-    modal.hidden = true;
-    if (!document.querySelector(".security-modal-overlay:not([hidden])")) {
-      document.body.classList.remove("security-modal-open");
+        const badge = node("span", "status", labels[report.status] || "Belum diketahui");
+        if (Object.hasOwn(labels, report.status)) badge.classList.add(report.status);
+
+        button.append(icon, copy, badge);
+        button.onclick = () => showReport(report);
+        list.append(button);
+      }
+
+      $("reportCount").textContent = `${visible.length} laporan`;
+      $("reportEmpty").hidden = visible.length > 0;
+    } catch {
+      $("reportCount").textContent = "—";
+      $("reportEmpty").hidden = true;
+      list.textContent = "Data laporan belum dapat dimuat.";
     }
   }
 
-  function openReportDetail(report) {
-    byId("detailModalTitle").textContent = safeText(report.title);
-    byId("detailReportDate").textContent = safeText(report.dateLabel);
-    byId("detailReportLocation").textContent = safeText(
-      report.location || "Belum dicantumkan",
-    );
-    byId("detailReportDescription").textContent = safeText(
-      report.description || "Belum ada keterangan tambahan.",
-    );
-    var badge = byId("detailReportStatus");
-    badge.className = "security-status-badge " + statusClass(report.status);
-    badge.textContent = safeText(report.status);
-    openModal("reportDetailModal");
-  }
+  function showReport(report) {
+    selected = report;
+    $("detailTitle").textContent = report.title;
 
-  function formatTime(date) {
-    return (
-      String(date.getHours()).padStart(2, "0") +
-      "." +
-      String(date.getMinutes()).padStart(2, "0")
-    );
-  }
+    const details = $("reportDetails");
+    details.replaceChildren();
+    field(details, "Status", labels[report.status]);
+    field(details, "Waktu dan lokasi", `${report.date} · ${report.location}`);
+    field(details, "Pelapor", report.reporter);
+    field(details, "Kategori", report.category);
+    field(details, "Keterangan", report.description);
 
-  function parseTime(value) {
-    var parts = String(value || "07:00").split(":");
-    var hour = Math.max(0, Math.min(23, parseInt(parts[0], 10) || 0));
-    var minute = Math.max(0, Math.min(59, parseInt(parts[1], 10) || 0));
-    return { hour: hour, minute: minute };
-  }
+    const allowed = staff ? permitted(report.status) : [];
+    const select = $("nextStatus");
+    select.replaceChildren(new Option("Pilih status baru", ""));
 
-  function shiftRange(startDate, durationHours) {
-    var endDate = new Date(
-      startDate.getTime() + durationHours * 60 * 60 * 1000,
-    );
-    return formatTime(startDate) + "–" + formatTime(endDate) + " WIB";
-  }
-
-  function calculateDuty(now) {
-    var start = parseTime(guardSettings.shiftStart);
-    var firstStart = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-      start.hour,
-      start.minute,
-      0,
-      0,
-    );
-    if (now.getTime() < firstStart.getTime()) {
-      firstStart.setDate(firstStart.getDate() - 1);
-    }
-
-    var shiftMs = 12 * 60 * 60 * 1000;
-    var elapsed = Math.max(0, now.getTime() - firstStart.getTime());
-    var shiftNumber = Math.floor(elapsed / shiftMs);
-    var currentIndex = shiftNumber % 2;
-    var currentStart = new Date(firstStart.getTime() + shiftNumber * shiftMs);
-    var nextStart = new Date(currentStart.getTime() + shiftMs);
-    var nextIndex = (currentIndex + 1) % 2;
-
-    return {
-      currentIndex: currentIndex,
-      nextIndex: nextIndex,
-      currentStart: currentStart,
-      nextStart: nextStart,
-      currentRange: shiftRange(currentStart, 12),
-      nextStartText: formatTime(nextStart) + " WIB",
+    const actions = {
+      diproses: "Proses laporan",
+      selesai: "Tandai selesai",
+      ditolak: "Tolak laporan"
     };
+
+    allowed.forEach(value => select.add(new Option(actions[value], value)));
+
+    $("reportNote").value = "";
+    $("reportForm").hidden = !allowed.length;
+    $("reportFeedback").textContent = allowed.length
+      ? "" : staff ? "Laporan sudah ditutup." : "";
+
+    $("reportDialog").showModal();
   }
 
-  function normalizePhone(phone) {
-    var digits = safeText(phone).replace(/\D/g, "");
-    if (!digits) return "";
-    if (digits.indexOf("0") === 0) digits = "62" + digits.slice(1);
-    else if (digits.indexOf("8") === 0) digits = "62" + digits;
-    if (digits.length < 8 || digits.length > 15) return "";
-    return digits;
-  }
-
-  function makeGuardAction(label, href, iconMarkup, disabled) {
-    var element = href
-      ? document.createElement("a")
-      : document.createElement("button");
-    element.className = "security-guard-action";
-    element.setAttribute("aria-label", label);
-    element.setAttribute("title", label);
-    if (href) {
-      element.href = href;
-      if (href.indexOf("wa.me") !== -1) {
-        element.target = "_blank";
-        element.rel = "noopener noreferrer";
-      }
-    } else {
-      element.type = "button";
-      element.disabled = true;
-    }
-    if (disabled) element.disabled = true;
-    element.innerHTML = iconMarkup;
-    return element;
-  }
-
-  function renderGuards() {
-    var list = byId("securityGuardList");
-    if (!list) return;
-
-    var duty = calculateDuty(new Date());
-    var currentGuard =
-      guardSettings.guards[duty.currentIndex] ||
-      defaultGuards.guards[duty.currentIndex];
-    var nextGuard =
-      guardSettings.guards[duty.nextIndex] ||
-      defaultGuards.guards[duty.nextIndex];
-
-    byId("currentGuardName").textContent = safeText(
-      currentGuard.name || "Petugas belum diatur",
-    );
-    byId("currentShiftRange").textContent = duty.currentRange;
-    byId("nextGuardName").textContent = safeText(
-      nextGuard.name || "Petugas belum diatur",
-    );
-    byId("nextShiftInfo").textContent = "Mulai pukul " + duty.nextStartText;
-
-    var dutyLabel = byId("dutyLabel");
-    var dutyBadge = byId("currentDutyBadge");
-    if (guardSettings.configured) {
-      dutyLabel.textContent = "JADWAL PETUGAS AKTIF";
-      dutyBadge.textContent = "Sedang jaga";
-    } else {
-      dutyLabel.textContent = "JADWAL CONTOH";
-      dutyBadge.textContent = "Contoh";
-    }
-
-    list.textContent = "";
-    guardSettings.guards.forEach(function (guard, index) {
-      var card = document.createElement("article");
-      card.className = "security-guard-card";
-
-      var avatar = document.createElement("div");
-      avatar.className =
-        "security-guard-avatar" +
-        (index === 1 ? " security-guard-avatar-alt" : "");
-      avatar.textContent = String(index + 1);
-
-      var info = document.createElement("div");
-      info.className = "security-guard-info";
-
-      var name = document.createElement("strong");
-      name.textContent = safeText(
-        guard.name || "Petugas Keamanan " + (index + 1),
-      );
-
-      var phone = document.createElement("span");
-      phone.textContent = guard.phone
-        ? safeText(guard.phone)
-        : "Nomor belum diatur";
-
-      info.appendChild(name);
-      info.appendChild(phone);
-
-      var actions = document.createElement("div");
-      actions.className = "security-guard-actions";
-      var normalized = normalizePhone(guard.phone);
-
-      var callIcon =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.4 2.8a2 2 0 0 1-.6 1.7L7.1 10a16 16 0 0 0 6 6l1.8-1.8a2 2 0 0 1 1.7-.6l2.8.4a2 2 0 0 1 1.6 2.9Z"/></svg>';
-      var waIcon =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20l.9-4.7a8.5 8.5 0 1 1 16.6-3.6Z"/><path d="M8.4 8.3c.3-.6.6-.6.9-.6h.5c.2 0 .4.1.5.4l.7 1.7c.1.2.1.4-.1.6l-.5.6c-.2.2-.2.4-.1.6.4.7 1 1.3 1.7 1.7.2.1.4.1.6-.1l.6-.5c.2-.2.4-.2.6-.1l1.7.7c.3.1.4.3.4.5v.5c0 .3 0 .6-.6.9-.5.3-1.2.4-2 .1-1.1-.4-2.4-1.2-3.5-2.3-1.1-1.1-1.9-2.4-2.3-3.5-.3-.8-.2-1.5.1-2Z"/></svg>';
-
-      actions.appendChild(
-        makeGuardAction(
-          "Telepon " + name.textContent,
-          normalized ? "tel:+" + normalized : "",
-          callIcon,
-          !normalized,
-        ),
-      );
-      actions.appendChild(
-        makeGuardAction(
-          "WhatsApp " + name.textContent,
-          normalized ? "https://wa.me/" + normalized : "",
-          waIcon,
-          !normalized,
-        ),
-      );
-
-      card.appendChild(avatar);
-      card.appendChild(info);
-      card.appendChild(actions);
-      list.appendChild(card);
-    });
-  }
-
-  function fillGuardForm() {
-    byId("guardOneName").value = guardSettings.guards[0].name || "";
-    byId("guardOnePhone").value = guardSettings.guards[0].phone || "";
-    byId("guardTwoName").value = guardSettings.guards[1].name || "";
-    byId("guardTwoPhone").value = guardSettings.guards[1].phone || "";
-    byId("guardShiftStart").value = guardSettings.shiftStart || "07:00";
-    openModal("guardSettingsModal");
-  }
-
-  function updateIdentity() {
-    function readJson(storage, key) {
-      try {
-        var raw = storage.getItem(key);
-        var value = raw ? JSON.parse(raw) : {};
-        return value && typeof value === "object" ? value : {};
-      } catch (error) {
-        return {};
-      }
-    }
-    function readValue(storage, key) {
-      try {
-        return (storage.getItem(key) || "").trim();
-      } catch (error) {
-        return "";
-      }
-    }
-    var sessionStore;
-    var localStore;
-    try {
-      sessionStore = window.sessionStorage;
-    } catch (error) {
-      sessionStore = {
-        getItem: function () {
-          return null;
-        },
-      };
-    }
-    try {
-      localStore = window.localStorage;
-    } catch (error) {
-      localStore = {
-        getItem: function () {
-          return null;
-        },
-      };
-    }
-    var active = readJson(sessionStore, "cx_active_profile");
-    var stored = readJson(localStore, "cx_profile");
-    var name =
-      active.nama ||
-      readValue(sessionStore, "cx_nama") ||
-      stored.nama ||
-      readValue(localStore, "cx_nama") ||
-      active.namaLengkap ||
-      stored.namaLengkap ||
-      "Pengguna";
-    var firstName = String(name).trim().split(/\s+/)[0] || "Pengguna";
-    var topbarName = byId("topbarUsername");
-    if (topbarName) topbarName.textContent = firstName;
-  }
-
-  function openNewReport() {
-    byId("securityReportForm").reset();
-    openModal("reportFormModal");
-  }
-
-  function handleNewReport(event) {
+  $("reportForm").onsubmit = async event => {
     event.preventDefault();
-    var title = byId("newReportTitle").value.trim();
-    var location = byId("newReportLocation").value.trim();
-    var description = byId("newReportDescription").value.trim();
-
-    if (!title || !location || !description) {
-      showToast("Lengkapi semua informasi laporan terlebih dahulu.", true);
+    if (!selected || !staff) return;
+    const button = event.submitter;
+    if (button) button.disabled = true;
+    const path = user.role === "admin" ? "/reports/" + selected.id : "/security/reports/" + selected.id + "/status";
+    const response = await api(path, { method: "PATCH", body: {
+      status: $("nextStatus").value, note: $("reportNote").value.trim()
+    } });
+    if (button) button.disabled = false;
+    if (!response.ok) {
+      $("reportFeedback").textContent = response.data.error;
       return;
     }
+    $("reportDialog").close();
+    await loadReports();
+    toast("Status laporan berhasil diperbarui.");
+  };
 
-    var now = new Date();
-    var report = {
-      id: "resident-" + Date.now(),
-      title: title,
-      dateLabel: "Hari ini, " + formatTime(now),
-      status: "Baru",
-      location: location,
-      description: description,
-    };
-    reports.unshift(report);
-    var saved = writeStorage(REPORTS_KEY, reports);
+  $("statusFilters").onclick = event => {
+    const button = event.target.closest("button[data-status]");
+    if (!button) return;
+    filter = button.dataset.status;
 
-    if (
-      window.ComplexNotifications &&
-      typeof window.ComplexNotifications.add === "function"
-    ) {
-      window.ComplexNotifications.add({
-        category: "Sistem",
-        title: "Laporan keamanan baru",
-        description:
-          report.title + " di " + report.location + " telah dicatat.",
-        link: "keamanan.html",
-        sourceKey: "feature:cx_security_reports_v1::" + report.id,
-      });
+    for (const item of $("statusFilters").querySelectorAll("button")) {
+      item.classList.toggle("active", item === button);
+      item.setAttribute("aria-pressed", String(item === button));
     }
 
-    closeModal(byId("reportFormModal"));
     renderReports();
-    showToast(
-      saved
-        ? "Laporan berhasil ditambahkan."
-        : "Laporan ditambahkan sementara, tetapi browser tidak mengizinkan penyimpanan.",
-      !saved,
-    );
+  };
+
+  $("category").onchange = renderReports;
+  $("reportSearch").oninput = renderReports;
+
+  // ABSENSI DAN RIWAYAT PER PROFIL
+
+  let openedShift = null;
+  let saving = false;
+
+  function renderAttendance(rows) {
+    const current = rows.find(row => row.end == null);
+    openedShift = current?.start ?? null;
+
+    $("dutyState").textContent = current
+      ? `Sedang bertugas sejak ${stamp(current.start)}.`
+      : "Belum bertugas. Ambil foto untuk mencatat jam masuk.";
+
+    $("attendanceSave").textContent = current ? "Absen Pulang" : "Absen Masuk";
+
+    const history = $("attendanceHistory");
+    history.replaceChildren();
+
+    if (!rows.length) {
+      history.append(node("p", "security-note", "Belum ada riwayat kehadiran."));
+    }
+
+    for (const row of rows) {
+      const item = node("details", "detail-row");
+      const minutes = Math.max(0, Math.floor(((row.end ?? Date.now()) - row.start) / 60000));
+      const duration = `${Math.floor(minutes / 60)} jam ${minutes % 60} menit`;
+      item.append(node("summary", "", `${stamp(row.start)} · ${duration}`));
+
+      for (const [title, timestamp, entry] of [
+        ["Masuk", row.start, row.arrival],
+        ["Pulang", row.end, row.departure]
+      ]) {
+        if (!entry) continue;
+
+        item.append(node("strong", "", `${title} · ${stamp(timestamp)}`));
+
+        const photo = node("img");
+        photo.src = entry.photo;
+        photo.alt = "Foto absen " + title.toLowerCase();
+        item.append(photo);
+      }
+
+      if (row.note) item.append(node("span", "", row.note));
+      history.append(item);
+    }
   }
 
-  function handleGuardSettings(event) {
+  $("openAttendance").hidden = user.role !== "security";
+
+  async function loadAttendance() {
+    const response = await api("/security/attendance");
+    if (!response.ok) throw new Error(response.data.error);
+    const photo = key => key && { photo: "/files/attendance/" + encodeURIComponent(key) };
+    renderAttendance(response.data.items.map(row => ({
+      start: Date.parse(row.check_in_at), end: row.check_out_at ? Date.parse(row.check_out_at) : null,
+      arrival: photo(row.check_in_photo_key), departure: photo(row.check_out_photo_key), note: row.note
+    })));
+  }
+
+  $("openAttendance").onclick = async () => {
+    $("attendanceForm").reset();
+    $("attendanceFeedback").textContent = "";
+    try {
+      await loadAttendance();
+      $("attendanceDialog").showModal();
+    } catch (error) { toast(error.message); }
+  };
+
+  $("attendanceForm").onsubmit = async event => {
     event.preventDefault();
-    var nameOne = byId("guardOneName").value.trim();
-    var phoneOne = byId("guardOnePhone").value.trim();
-    var nameTwo = byId("guardTwoName").value.trim();
-    var phoneTwo = byId("guardTwoPhone").value.trim();
-    var shiftStart = byId("guardShiftStart").value || "07:00";
-
-    if (!nameOne || !nameTwo) {
-      showToast("Nama kedua petugas wajib diisi.", true);
-      return;
+    if (saving) return;
+    saving = true;
+    $("attendanceSave").disabled = true;
+    $("attendanceFeedback").textContent = "Menyimpan foto…";
+    const action = openedShift ? "check-out" : "check-in";
+    try {
+      const data = new FormData();
+      data.append("photo", $("attendancePhoto").files[0]);
+      data.append("note", $("attendanceNote").value.trim());
+      const response = await api("/security/attendance/" + action, { method: "POST", body: data });
+      if (!response.ok) throw new Error(response.data.error);
+      $("attendanceForm").reset();
+      await loadAttendance();
+      $("attendanceFeedback").textContent = action === "check-in" ? "Absen masuk tersimpan." : "Absen pulang tersimpan.";
+    } catch (error) {
+      $("attendanceFeedback").textContent = error.message;
+    } finally {
+      saving = false;
+      $("attendanceSave").disabled = false;
     }
+  };
 
-    guardSettings = {
-      guards: [
-        { name: nameOne, phone: phoneOne },
-        { name: nameTwo, phone: phoneTwo },
-      ],
-      shiftStart: shiftStart,
-      configured: true,
+  for (const button of document.querySelectorAll("[data-close]")) {
+    button.onclick = () => {
+      if (button.dataset.close === "attendanceDialog" && saving) return;
+      $(button.dataset.close).close();
     };
-
-    var saved = writeStorage(GUARDS_KEY, guardSettings);
-    closeModal(byId("guardSettingsModal"));
-    renderGuards();
-    showToast(
-      saved
-        ? "Data petugas dan jadwal shift berhasil disimpan."
-        : "Pengaturan tersimpan sementara di halaman ini.",
-      !saved,
-    );
   }
 
-  function bindEvents() {
-    document.querySelectorAll(".security-filter").forEach(function (button) {
-      button.addEventListener("click", function () {
-        setFilter(button.getAttribute("data-status") || "Semua");
-      });
-    });
-
-    var reportSearch = byId("reportSearch");
-    if (reportSearch) reportSearch.addEventListener("input", renderReports);
-
-    var topSearch = byId("searchInput");
-    if (topSearch) {
-      topSearch.addEventListener("input", function () {
-        if (reportSearch) {
-          reportSearch.value = topSearch.value;
-          renderReports();
-        }
-      });
-    }
-
-    var openReportButton = byId("btnOpenReportForm");
-    if (openReportButton)
-      openReportButton.addEventListener("click", openNewReport);
-
-    var manageGuardsButton = byId("btnManageGuards");
-    if (manageGuardsButton)
-      manageGuardsButton.addEventListener("click", fillGuardForm);
-
-    var reportForm = byId("securityReportForm");
-    if (reportForm) reportForm.addEventListener("submit", handleNewReport);
-
-    var guardForm = byId("guardSettingsForm");
-    if (guardForm) guardForm.addEventListener("submit", handleGuardSettings);
-
-    document.querySelectorAll("[data-close-modal]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        closeModal(button.closest(".security-modal-overlay"));
-      });
-    });
-
-    document
-      .querySelectorAll(".security-modal-overlay")
-      .forEach(function (overlay) {
-        overlay.addEventListener("click", function (event) {
-          if (event.target === overlay) closeModal(overlay);
-        });
-      });
-
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") {
-        document
-          .querySelectorAll(".security-modal-overlay:not([hidden])")
-          .forEach(closeModal);
-      }
-    });
-
-    window.addEventListener("storage", function (event) {
-      if (event.key === GUARDS_KEY) {
-        guardSettings =
-          readStorage(GUARDS_KEY, clone(defaultGuards)) || clone(defaultGuards);
-        renderGuards();
-      }
-      if (event.key === REPORTS_KEY) {
-        reports =
-          readStorage(REPORTS_KEY, seedReports.slice()) || seedReports.slice();
-        renderReports();
-      }
-    });
-  }
-
-  // Fallback for the existing header/sidebar buttons that are still placeholders.
-  window.showPlaceholder =
-    window.showPlaceholder ||
-    function (featureName) {
-      showToast(
-        safeText(featureName) + " akan dikembangkan pada tahap berikutnya.",
-      );
-    };
-
-  document.addEventListener("DOMContentLoaded", function () {
-    updateIdentity();
-    renderReports();
-    renderGuards();
-    bindEvents();
-    window.addEventListener("pageshow", updateIdentity);
-    window.addEventListener("focus", updateIdentity);
-
-    // Refresh the duty indicator when the page remains open across a shift change.
-    window.setInterval(renderGuards, 60000);
+  $("attendanceDialog").addEventListener("cancel", event => {
+    if (saving) event.preventDefault();
   });
+
+  // JADWAL DAN KONTAK PETUGAS
+
+  async function renderGuards() {
+    const response = await api("/security/guards");
+    if (!response.ok) return toast(response.data.error);
+    const config = response.data;
+    if (!config.shift || config.guards.length !== 2) return;
+    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(config.shift.start || "");
+    const firstStart = match ? Number(match[1]) * 60 + Number(match[2]) : 420;
+
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(new Date());
+
+    const part = name => Number(parts.find(item => item.type === name).value);
+    const minuteNow = part("hour") * 60 + part("minute");
+    const elapsed = (minuteNow - firstStart + 1440) % 1440;
+    const hours = config.shift.hours * 60;
+    const index = elapsed < hours ? 0 : 1;
+    const start = (firstStart + index * hours) % 1440;
+    const end = index === 0 ? (start + hours) % 1440 : firstStart;
+
+    function clock(minutes) {
+      const hours = String(Math.floor(minutes / 60)).padStart(2, "0");
+      const mins = String(minutes % 60).padStart(2, "0");
+      return `${hours}.${mins}`;
+    }
+
+    $("scheduleLabel").textContent = "JADWAL PETUGAS";
+    $("currentGuard").textContent = config.guards[index].name || "Petugas keamanan";
+    $("shiftRange").textContent = `${clock(start)}–${clock(end)} WIB`;
+    $("nextGuard").textContent =
+      `Berikutnya: ${config.guards[1 - index].name || "Petugas keamanan"} · ${clock(end)} WIB`;
+
+    const list = $("guardList");
+    list.replaceChildren();
+
+    for (const guard of config.guards) {
+      const row = node("article", "person-row");
+      row.append(node("strong", "", guard.name || "Petugas keamanan"));
+      row.append(node("small", "", guard.phone || "Nomor belum diatur"));
+
+      let phone = String(guard.phone || "").replace(/\D/g, "");
+      if (phone.startsWith("0")) phone = "62" + phone.slice(1);
+
+      if (/^\d{8,15}$/.test(phone)) {
+        const links = node("div", "person-actions");
+
+        const call = node("a", "", "Telepon");
+        call.href = "tel:+" + phone;
+
+        const wa = node("a", "", "WhatsApp");
+        wa.href = "https://wa.me/" + phone;
+
+        links.append(call, wa);
+        row.append(links);
+      }
+
+      list.append(row);
+    }
+  }
+
+  async function renderGuests() {
+    const list = $("guestList");
+    list.replaceChildren();
+
+    try {
+      const response = await api("/security/guests");
+      if (!response.ok) throw new Error(response.data.error);
+      const active = response.data.items;
+
+      $("guestCount").textContent = `${active.length} aktif`;
+
+      for (const guest of active) {
+        const row = node("article", "person-row");
+        row.append(
+          node("strong", "", guest.visitor_name),
+          node("span", "", `${guest.host_block} / ${guest.host_house} · ${guest.purpose}`),
+          node("small", "", guest.vehicle_plate || "Tanpa kendaraan"),
+          node("small", "", "Berlaku sampai " + stamp(guest.valid_until))
+        );
+        list.append(row);
+      }
+
+      if (!active.length) {
+        list.append(node("p", "security-note", "Tidak ada tamu aktif."));
+      }
+    } catch {
+      $("guestCount").textContent = "—";
+      list.append(node("p", "security-note", "Data kunjungan belum dapat dibaca."));
+    }
+  }
+
+  if (!staff) $("guestList").closest("section")?.setAttribute("hidden", "");
+  loadReports();
+  renderGuards();
+  if (staff) renderGuests();
+  setInterval(() => {
+    if (document.hidden) return;
+    loadReports();
+    renderGuards();
+    if (staff) renderGuests();
+  }, 60000);
 })();

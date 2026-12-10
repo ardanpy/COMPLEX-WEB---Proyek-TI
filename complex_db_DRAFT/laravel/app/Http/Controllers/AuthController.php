@@ -8,7 +8,7 @@ use App\Support\Tok;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\DB as Database;
 use Illuminate\Support\Facades\Mail;
 
 class AuthController extends Controller
@@ -18,7 +18,7 @@ class AuthController extends Controller
     private const GENERIC_OTP_BAD = 'Kode salah atau kedaluwarsa.';
 
     private function norm(mixed $e): string { return is_string($e) ? mb_strtolower(trim($e)) : ''; }
-    private function lookup(string $email): ?object { return DB::selectOne('select * from fn_login_lookup(?)', [$email]); }
+    private function lookup(string $email): ?object { return Database::selectOne('select * from fn_login_lookup(?)', [$email]); }
     private function err(string $m, int $code): JsonResponse { return response()->json(['error' => $m], $code); }
 
     private function sessionCookie(string $token, int $ttl)
@@ -30,7 +30,7 @@ class AuthController extends Controller
     private function issueOtp(Request $r, string $uid, string $email, string $purpose): string
     {
         $code = Tok::otpCode();
-        $st = Db::tx(fn () => DB::selectOne(
+        $st = Db::tx(fn () => Database::selectOne(
             "select fn_otp_issue(?::uuid, ?::auth_token_purpose, decode(?, 'hex'), ?::inet) as st",
             [$uid, $purpose, Tok::otpHashHex($uid, $purpose, $code), $r->ip()]
         )->st);
@@ -51,12 +51,12 @@ class AuthController extends Controller
         $u = $this->lookup($email);
         if (!$u) {
             Passwords::burn($password);
-            DB::select('select fn_login_failed(null::uuid, ?, ?::inet, ?)', [$email, $r->ip(), $ua]);
+            Database::select('select fn_login_failed(null::uuid, ?, ?::inet, ?)', [$email, $r->ip(), $ua]);
             return $this->err(self::GENERIC_LOGIN, 401);
         }
         $ok = Passwords::verify($u->password_hash, $password);
         if (!$ok || $u->status !== 'aktif' || $u->is_locked) {
-            DB::select('select fn_login_failed(?::uuid, ?, ?::inet, ?)', [$u->id, $email, $r->ip(), $ua]);
+            Database::select('select fn_login_failed(?::uuid, ?, ?::inet, ?)', [$u->id, $email, $r->ip(), $ua]);
             return $this->err(self::GENERIC_LOGIN, 401);
         }
         if (!$u->activated_at) {                              // login pertama: wajib OTP, belum ada sesi
@@ -66,8 +66,8 @@ class AuthController extends Controller
         }
         $token = Tok::random(32); $csrf = Tok::random(24); $ttl = $remember ? 30 * 86400 : 8 * 3600;
         Db::tx(function () use ($u, $email, $r, $ua, $token, $csrf, $remember, $ttl) {
-            DB::select('select fn_login_succeeded(?::uuid, ?, ?::inet, ?)', [$u->id, $email, $r->ip(), $ua]);
-            DB::insert(
+            Database::select('select fn_login_succeeded(?::uuid, ?, ?::inet, ?)', [$u->id, $email, $r->ip(), $ua]);
+            Database::insert(
                 "insert into sessions (user_id, token_hash, csrf_hash, remember, ip, user_agent, expires_at)
                  values (?::uuid, decode(?, 'hex'), decode(?, 'hex'), ?, ?::inet, left(?, 255), now() + (?::int * interval '1 second'))",
                 [$u->id, Tok::sha256Hex($token), Tok::sha256Hex($csrf), $remember ? 'true' : 'false', $r->ip(), $ua, $ttl]
@@ -106,7 +106,7 @@ class AuthController extends Controller
         $u = $email !== '' ? $this->lookup($email) : null;
         if (!$u) return $this->err(self::GENERIC_OTP_BAD, 400);
         $ticket = Tok::random(32);
-        $st = Db::tx(fn () => DB::selectOne(
+        $st = Db::tx(fn () => Database::selectOne(
             "select fn_otp_verify(?::uuid, ?::auth_token_purpose, decode(?, 'hex'), decode(?, 'hex'), ?::inet) as st",
             [$u->id, $purpose, Tok::otpHashHex($u->id, $purpose, $code), Tok::sha256Hex($ticket), $r->ip()]
         )->st);
@@ -119,7 +119,7 @@ class AuthController extends Controller
         $ticket = $r->input('ticket'); $password = $r->input('password');
         if (!is_string($ticket) || strlen($ticket) < 20) return $this->err('Tiket tidak valid.', 400);
         if ($p = Passwords::problem($password)) return $this->err($p, 400);
-        $uid = Db::tx(fn () => DB::selectOne("select fn_set_password(decode(?, 'hex'), ?, ?::inet) as id",
+        $uid = Db::tx(fn () => Database::selectOne("select fn_set_password(decode(?, 'hex'), ?, ?::inet) as id",
             [Tok::sha256Hex($ticket), Passwords::hash($password), $r->ip()])->id);
         if (!$uid) return $this->err('Tiket tidak valid atau kedaluwarsa.', 400);
         return response()->json(['ok' => true, 'message' => 'Password disimpan. Silakan login.']);
@@ -134,7 +134,7 @@ class AuthController extends Controller
     public function logout(Request $r): JsonResponse
     {
         $a = $r->attributes->get('auth');
-        DB::update("update sessions set revoked_at = now(), revoked_reason = 'logout' where token_hash = decode(?, 'hex')", [$a->token_hash]);
+        Database::update("update sessions set revoked_at = now(), revoked_reason = 'logout' where token_hash = decode(?, 'hex')", [$a->token_hash]);
         return response()->json(['ok' => true])->withCookie(Cookie::forget('sid'));
     }
 
@@ -142,14 +142,14 @@ class AuthController extends Controller
     {
         $a = $r->attributes->get('auth');
         $current = $r->input('current'); $new = $r->input('password');
-        $me = Db::as($a->id, fn () => DB::selectOne('select email, full_name from users where id = ?::uuid', [$a->id]));
+        $me = Db::as($a->id, fn () => Database::selectOne('select email, full_name from users where id = ?::uuid', [$a->id]));
         $u = $this->lookup($me->email);
         if (!is_string($current) || !Passwords::verify($u->password_hash, $current)) return $this->err('Password saat ini salah.', 400);
         if ($p = Passwords::problem($new, $me->email, $me->full_name)) return $this->err($p, 400);
         if (Passwords::verify($u->password_hash, $new)) return $this->err('Password baru harus berbeda.', 400);
         Db::as($a->id, function () use ($a, $new) {
-            DB::update('update users set password_hash = ?, password_changed_at = now() where id = ?::uuid', [Passwords::hash($new), $a->id]);
-            DB::update("update sessions set revoked_at = now(), revoked_reason = 'password_changed'
+            Database::update('update users set password_hash = ?, password_changed_at = now() where id = ?::uuid', [Passwords::hash($new), $a->id]);
+            Database::update("update sessions set revoked_at = now(), revoked_reason = 'password_changed'
                          where user_id = ?::uuid and token_hash <> decode(?, 'hex') and revoked_at is null", [$a->id, $a->token_hash]);
         });
         return response()->json(['ok' => true]);
