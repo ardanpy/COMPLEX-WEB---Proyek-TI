@@ -260,6 +260,11 @@ class AdminController extends Controller
         try {
             Db::as($a->id, fn () => Database::select('select fn_admin_reset_password(?::uuid, ?)', [$id, $hash]));
         } catch (QueryException $e) {
+            if ($e->getCode() === 'P4090') {
+                return response()->json([
+                    'error' => 'Gunakan prosedur pemulihan keamanan.'
+                ], 409);
+            }
             if ($e->getCode() === '42501') return response()->json(['error' => 'Hanya admin.'], 403);
             if (stripos($e->getMessage(), 'tidak ditemukan') !== false) return response()->json(['error' => 'Akun tidak ditemukan.'], 404);
             throw $e;
@@ -357,16 +362,37 @@ class AdminController extends Controller
     public function setStatus(Request $r, string $id): JsonResponse
     {
         $st = $r->input('status');
-        if (!Tok::isUuid($id) || !in_array($st, ['aktif', 'nonaktif', 'ditangguhkan'], true)) return response()->json(['error' => 'Data tidak valid.'], 400);
+
+        if (!Tok::isUuid($id) ||
+            !in_array($st, ['aktif', 'nonaktif', 'ditangguhkan'], true)) {
+            return response()->json(['error' => 'Data tidak valid.'], 400);
+        }
+
         $a = $this->me($r);
-        $n = Db::as($a->id, function () use ($id, $st) {
-            $n = Database::update("update users set status = ?::user_status where id = ?::uuid and role in ('warga','security')", [$st, $id]);
-            if ($n && $st !== 'aktif') {
-                Database::update("update sessions set revoked_at = now(), revoked_reason = 'status_changed' where user_id = ?::uuid and revoked_at is null", [$id]);
+
+        try {
+            $result = Db::as($a->id, fn () => Database::selectOne(
+                'select case when public.fn_admin_set_user_status(?::uuid, ?::user_status)
+                 then 1 else 0 end as changed',
+                [$id, $st]
+            ));
+        } catch (QueryException $e) {
+            if ($e->getCode() === 'P4090') {
+                return response()->json([
+                    'error' => 'Gunakan prosedur pemulihan keamanan.'
+                ], 409);
             }
-            return $n;
-        });
-        return $n ? response()->json(['ok' => true]) : response()->json(['error' => 'Akun tidak ditemukan.'], 404);
+
+            if ($e->getCode() === '42501') {
+                return response()->json(['error' => 'Hanya admin.'], 403);
+            }
+
+            throw $e;
+        }
+
+        return (int) $result->changed === 1
+            ? response()->json(['ok' => true])
+            : response()->json(['error' => 'Akun tidak ditemukan.'], 404);
     }
 
     /** Rekap absen seluruh security. */
