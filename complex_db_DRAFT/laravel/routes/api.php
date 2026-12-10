@@ -48,6 +48,8 @@ Route::middleware('session.auth:admin')->prefix('admin')->group(function () {
     Route::post('/users', [AdminController::class, 'createUser']);
     Route::get('/users', [AdminController::class, 'users']);
     Route::post('/users/{id}/reset-password', [AdminController::class, 'resetPassword']);
+    Route::post('/users/{id}/security-suspend', [AdminController::class, 'securitySuspend']);
+    Route::post('/users/{id}/security-recover', [AdminController::class, 'securityRecover']);
     Route::patch('/users/{id}/status', [AdminController::class, 'setStatus']);
     Route::get('/attendance', [AdminController::class, 'attendance']);
     Route::get('/report-log', [AdminController::class, 'reportLog']);

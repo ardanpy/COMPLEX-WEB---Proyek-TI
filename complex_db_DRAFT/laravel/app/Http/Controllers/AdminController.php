@@ -8,7 +8,7 @@ use App\Support\Tok;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\DB as Database;
 
 class AdminController extends Controller
 {
@@ -40,12 +40,12 @@ class AdminController extends Controller
             $row = Db::as($a->id, function () use ($r, $a, $role, $email, $name, $hash) {
                 $unitId = null;
                 if ($role === 'warga') {
-                    $u = DB::selectOne('select id from units where block_id = ? and house_number = upper(?)',
+                    $u = Database::selectOne('select id from units where block_id = ? and house_number = upper(?)',
                         [(int) $r->input('block_id'), trim((string) $r->input('house_number'))]);
                     if (!$u) return null;
                     $unitId = $u->id;
                 }
-                return DB::selectOne(
+                return Database::selectOne(
                     'insert into users (email, full_name, phone, role, unit_id, password_hash, created_by)
                      values (?, ?, ?, ?::user_role, ?, ?, ?::uuid) returning id, email, full_name, role',
                     [$email, $name, $this->phone($r->input('phone')), $role, $unitId, $hash, $a->id]);
@@ -64,7 +64,7 @@ class AdminController extends Controller
     {
         $a = $this->me($r); $limit = $this->int($r, 'limit', 50, 1, 200); $offset = $this->int($r, 'offset', 0, 0, 100000);
         $role = in_array($r->query('role'), ['admin', 'warga', 'security'], true) ? $r->query('role') : null;
-        $rows = Db::as($a->id, fn () => DB::select(
+        $rows = Db::as($a->id, fn () => Database::select(
             'select u.id, u.email, u.full_name, u.phone, u.role, u.status, u.activated_at, u.last_login_at, b.name as block, un.house_number
                from users u left join units un on un.id = u.unit_id left join blocks b on b.id = un.block_id
               where (?::user_role is null or u.role = ?::user_role) order by u.created_at desc limit ? offset ?', [$role, $role, $limit, $offset]));
@@ -76,7 +76,7 @@ class AdminController extends Controller
         if (!Tok::isUuid($id)) return response()->json(['error' => 'ID tidak valid.'], 400);
         $a = $this->me($r); $temp = Passwords::temp(); $hash = Passwords::hash($temp);
         try {
-            Db::as($a->id, fn () => DB::select('select fn_admin_reset_password(?::uuid, ?)', [$id, $hash]));
+            Db::as($a->id, fn () => Database::select('select fn_admin_reset_password(?::uuid, ?)', [$id, $hash]));
         } catch (QueryException $e) {
             if ($e->getCode() === '42501') return response()->json(['error' => 'Hanya admin.'], 403);
             if (stripos($e->getMessage(), 'tidak ditemukan') !== false) return response()->json(['error' => 'Akun tidak ditemukan.'], 404);
@@ -85,15 +85,102 @@ class AdminController extends Controller
         return response()->json(['temp_password' => $temp, 'note' => 'Berikan lewat jalur lain (bukan email). Akun kembali ke status belum aktif dan wajib OTP.']);
     }
 
+
+    public function securitySuspend(Request $r, string $id): JsonResponse
+    {
+        $reason = $r->input('reason');
+
+        if (!Tok::isUuid($id) || !is_string($reason)
+            || mb_strlen(trim($reason)) < 10
+            || mb_strlen(trim($reason)) > 500) {
+            return response()->json([
+                'error' => 'Data penangguhan tidak valid.'
+            ], 422);
+        }
+
+        $a = $this->me($r);
+
+        try {
+            Db::as($a->id, fn () => Database::select(
+                'select fn_admin_security_suspend(?::uuid, ?)',
+                [$id, trim($reason)]
+            ));
+        } catch (QueryException $e) {
+            if ($e->getCode() === '42501') {
+                return response()->json([
+                    'error' => 'Tidak punya akses.'
+                ], 403);
+            }
+
+            if ($e->getCode() === 'P0001') {
+                return response()->json([
+                    'error' => 'Akun tidak memenuhi syarat penangguhan.'
+                ], 409);
+            }
+
+            throw $e;
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Akun berhasil ditangguhkan.'
+        ]);
+    }
+
+    public function securityRecover(Request $r, string $id): JsonResponse
+    {
+        $reason = $r->input('reason');
+
+        if (!Tok::isUuid($id) || !is_string($reason)
+            || mb_strlen(trim($reason)) < 10
+            || mb_strlen(trim($reason)) > 500
+            || $r->input('identity_verified') !== true) {
+            return response()->json([
+                'error' => 'Verifikasi pemulihan belum lengkap.'
+            ], 422);
+        }
+
+        $a = $this->me($r);
+        $temp = Passwords::temp();
+        $hash = Passwords::hash($temp);
+
+        try {
+            Db::as($a->id, fn () => Database::select(
+                'select fn_admin_security_recover(?::uuid, ?, ?)',
+                [$id, $hash, trim($reason)]
+            ));
+        } catch (QueryException $e) {
+            if ($e->getCode() === '42501') {
+                return response()->json([
+                    'error' => 'Tidak punya akses.'
+                ], 403);
+            }
+
+            if ($e->getCode() === 'P0001') {
+                return response()->json([
+                    'error' => 'Akun tidak memenuhi syarat pemulihan.'
+                ], 409);
+            }
+
+            throw $e;
+        }
+
+        return response()->json([
+            'ok' => true,
+            'temp_password' => $temp,
+            'note' => 'Pengguna wajib melakukan aktivasi ulang melalui OTP.'
+        ])->header('Cache-Control', 'no-store');
+    }
+
     public function setStatus(Request $r, string $id): JsonResponse
     {
         $st = $r->input('status');
         if (!Tok::isUuid($id) || !in_array($st, ['aktif', 'nonaktif', 'ditangguhkan'], true)) return response()->json(['error' => 'Data tidak valid.'], 400);
         $a = $this->me($r);
         $n = Db::as($a->id, function () use ($id, $st) {
-            $n = DB::update("update users set status = ?::user_status where id = ?::uuid and role in ('warga','security')", [$st, $id]);
+            $n = Database::update("update users set status = ?::user_status where id = ?::uuid and role in ('warga','security')", [$st, $id]);
             if ($n && $st !== 'aktif') {
-                DB::update("update sessions set revoked_at = now(), revoked_reason = 'status_changed' where user_id = ?::uuid and revoked_at is null", [$id]);
+                Database::update("update sessions set revoked_at = now(), revoked_reason = 'status_changed' where user_id = ?::uuid and revoked_at is null", [$id]);
             }
             return $n;
         });
@@ -109,7 +196,7 @@ class AdminController extends Controller
             return response()->json(['error' => 'Parameter tidak valid (tanggal YYYY-MM-DD).'], 400);
         }
         $a = $this->me($r); $limit = $this->int($r, 'limit', 50, 1, 200); $offset = $this->int($r, 'offset', 0, 0, 100000);
-        $rows = Db::as($a->id, fn () => DB::select(
+        $rows = Db::as($a->id, fn () => Database::select(
             'select id, user_id, full_name, check_in_at, check_in_photo_key, check_out_at, check_out_photo_key, note, on_duty, duration_minutes
                from v_security_attendance
               where (?::uuid is null or user_id = ?::uuid) and (?::date is null or check_in_at >= ?::date) and (?::date is null or check_in_at < ?::date + 1)
@@ -123,7 +210,7 @@ class AdminController extends Controller
         $a = $this->me($r); $limit = $this->int($r, 'limit', 50, 1, 200); $offset = $this->int($r, 'offset', 0, 0, 100000);
         $rid = $r->query('report_id');
         if ($rid !== null && !Tok::isUuid((string) $rid)) return response()->json(['error' => 'report_id tidak valid.'], 400);
-        $rows = Db::as($a->id, fn () => DB::select(
+        $rows = Db::as($a->id, fn () => Database::select(
             'select id, report_id, title, category, from_status, to_status, actor_name, actor_role, note, changed_at
                from v_report_status_log where (?::uuid is null or report_id = ?::uuid) order by changed_at desc limit ? offset ?',
             [$rid, $rid, $limit, $offset]));
