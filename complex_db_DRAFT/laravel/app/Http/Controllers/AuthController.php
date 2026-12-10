@@ -65,14 +65,37 @@ class AuthController extends Controller
             return response()->json(['next' => 'otp', 'purpose' => 'activation', 'message' => 'Kode verifikasi dikirim ke email Anda.']);
         }
         $token = Tok::random(32); $csrf = Tok::random(24); $ttl = $remember ? 30 * 86400 : 8 * 3600;
-        Db::tx(function () use ($u, $email, $r, $ua, $token, $csrf, $remember, $ttl) {
-            Database::select('select fn_login_succeeded(?::uuid, ?, ?::inet, ?)', [$u->id, $email, $r->ip(), $ua]);
-            Database::insert(
-                "insert into sessions (user_id, token_hash, csrf_hash, remember, ip, user_agent, expires_at)
-                 values (?::uuid, decode(?, 'hex'), decode(?, 'hex'), ?, ?::inet, left(?, 255), now() + (?::int * interval '1 second'))",
-                [$u->id, Tok::sha256Hex($token), Tok::sha256Hex($csrf), $remember ? 'true' : 'false', $r->ip(), $ua, $ttl]
-            );
-        });
+        try {
+            Db::tx(function () use ($u, $email, $r, $ua, $token, $csrf, $remember, $ttl) {
+                Database::select('select fn_login_succeeded(?::uuid, ?, ?::inet, ?)', [$u->id, $email, $r->ip(), $ua]);
+                $fresh = $this->lookup($email);
+
+                if (!$fresh ||
+                    $fresh->id !== $u->id ||
+                    $fresh->role !== $u->role ||
+                    !hash_equals(
+                        (string) $u->password_hash,
+                        (string) $fresh->password_hash
+                    )) {
+                    throw new \DomainException(
+                        'Kondisi autentikasi berubah.'
+                    );
+                }
+
+                Database::insert(
+                    "insert into sessions (user_id, token_hash, csrf_hash, remember, ip, user_agent, expires_at)
+                     values (?::uuid, decode(?, 'hex'), decode(?, 'hex'), ?, ?::inet, left(?, 255), now() + (?::int * interval '1 second'))",
+                    [$u->id, Tok::sha256Hex($token), Tok::sha256Hex($csrf), $remember ? 'true' : 'false', $r->ip(), $ua, $ttl]
+                );
+            });
+        } catch (\DomainException $e) {
+            return $this->err(self::GENERIC_LOGIN, 401);
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->getCode() === 'P4091') {
+                return $this->err(self::GENERIC_LOGIN, 401);
+            }
+            throw $e;
+        }
         return response()->json(['ok' => true, 'csrf' => $csrf, 'role' => $u->role])->withCookie($this->sessionCookie($token, $ttl));
     }
 
