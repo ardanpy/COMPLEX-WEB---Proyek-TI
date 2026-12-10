@@ -183,15 +183,72 @@ SELECT t.fails('slot petugas hanya untuk akun security', $q$UPDATE security_guar
 
 \echo '=== P5. Kunci akun lewat jalur aplikasi (perbaikan 11) ==='
 RESET ROLE; RESET app.user_id;
-UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE id = '00000000-0000-0000-0000-0000000000b2';
+
+-- Fixture khusus database regression yang disposable.
+SELECT id AS uid, email
+FROM users
+WHERE role = 'warga'
+  AND status = 'aktif'
+  AND activated_at IS NOT NULL
+  AND failed_login_count = 0
+  AND locked_until IS NULL
+  AND lockout_level = 0
+ORDER BY id
+LIMIT 1 \gset locktest_
+
 SET ROLE complex_app;
-SELECT set_config('app.user_id', '', false);   -- pra-login: tanpa pengguna
-SELECT fn_login_failed('00000000-0000-0000-0000-0000000000b2', 'x@complex.test', '10.9.9.9') FROM generate_series(1,5);
+SELECT set_config('app.user_id', '', false);
+
+SELECT fn_login_failed(
+    :'locktest_uid', :'locktest_email'
+) FROM generate_series(1,5);
+
 RESET ROLE;
-SELECT t.assert((SELECT failed_login_count = 5 AND locked_until > now() FROM users WHERE id = '00000000-0000-0000-0000-0000000000b2'),
-  'sebagai complex_app tanpa sesi: 5 gagal login mengunci akun 15 menit');
+
+SELECT t.assert((
+    SELECT failed_login_count = 5
+       AND lockout_level = 1
+       AND locked_until - now()
+           BETWEEN interval '9 minutes 50 seconds'
+               AND interval '10 minutes'
+    FROM users
+    WHERE id = :'locktest_uid'
+), 'lockout level 1 berlangsung 10 menit');
+
 SET ROLE complex_app;
-SELECT fn_login_succeeded('00000000-0000-0000-0000-0000000000b2', 'x@complex.test', '10.9.9.9');
+
+SELECT t.fails(
+    'login sukses selama lockout ditolak',
+    format(
+        'SELECT fn_login_succeeded(%L::uuid, %L)',
+        :'locktest_uid',
+        :'locktest_email'
+    ),
+    'Kondisi autentikasi tidak valid'
+);
+
 RESET ROLE;
-SELECT t.assert((SELECT failed_login_count = 0 AND locked_until IS NULL AND last_login_at IS NOT NULL FROM users WHERE id = '00000000-0000-0000-0000-0000000000b2'),
-  'sebagai complex_app tanpa sesi: login sukses mereset kunci');
+
+-- Simulasi berakhirnya durasi lockout pada fixture QA.
+UPDATE users
+SET locked_until = now() - interval '1 second'
+WHERE id = :'locktest_uid';
+
+SET ROLE complex_app;
+
+SELECT fn_login_succeeded(
+    :'locktest_uid',
+    :'locktest_email'
+);
+
+RESET ROLE;
+
+SELECT t.assert((
+    SELECT locked_until IS NULL
+       AND failed_login_count = 0
+       AND lockout_level = 0
+       AND lockout_window_started_at IS NULL
+       AND last_login_at IS NOT NULL
+    FROM users
+    WHERE id = :'locktest_uid'
+), 'login sukses setelah lockout berakhir mereset penghitung dan level');

@@ -84,13 +84,78 @@ UPDATE sigap_alerts SET status='menuju_lokasi' WHERE user_id='00000000-0000-0000
 SELECT t.assert((SELECT dispatched_at IS NOT NULL FROM sigap_alerts WHERE user_id='00000000-0000-0000-0000-0000000000b1'), 'SIGAP: dispatched_at terisi otomatis');
 SELECT t.assert(EXISTS(SELECT 1 FROM notifications WHERE title='SIGAP: peringatan darurat'), 'SIGAP: admin mendapat notifikasi');
 
-SELECT fn_login_failed('00000000-0000-0000-0000-0000000000b3','andre@complex.test','10.0.0.9') FROM generate_series(1,4);
-SELECT t.assert((SELECT locked_until IS NULL FROM users WHERE id='00000000-0000-0000-0000-0000000000b3'), 'akun belum terkunci setelah 4 gagal');
-SELECT fn_login_failed('00000000-0000-0000-0000-0000000000b3','andre@complex.test','10.0.0.9');
-SELECT t.assert((SELECT locked_until > now() AND failed_login_count=5 FROM users WHERE id='00000000-0000-0000-0000-0000000000b3'), 'akun terkunci 15 menit setelah 5 gagal');
-SELECT t.assert(EXISTS(SELECT 1 FROM audit_logs WHERE action='ACCOUNT_LOCKED'), 'penguncian akun tercatat di audit');
-SELECT fn_login_succeeded('00000000-0000-0000-0000-0000000000b3','andre@complex.test','10.0.0.9');
-SELECT t.assert((SELECT locked_until IS NULL AND failed_login_count=0 AND last_login_at IS NOT NULL FROM users WHERE id='00000000-0000-0000-0000-0000000000b3'), 'login sukses mereset penghitung & kunci');
+
+-- Fixture khusus database regression yang disposable.
+SELECT id AS uid, email
+FROM users
+WHERE role = 'warga'
+  AND status = 'aktif'
+  AND activated_at IS NOT NULL
+  AND failed_login_count = 0
+  AND locked_until IS NULL
+  AND lockout_level = 0
+ORDER BY id
+LIMIT 1 \gset locktest_
+
+SELECT fn_login_failed(
+    :'locktest_uid', :'locktest_email'
+) FROM generate_series(1,4);
+
+SELECT t.assert((
+    SELECT locked_until IS NULL
+    FROM users WHERE id = :'locktest_uid'
+), 'akun belum terkunci setelah 4 gagal');
+
+SELECT fn_login_failed(
+    :'locktest_uid', :'locktest_email'
+);
+
+SELECT t.assert((
+    SELECT failed_login_count = 5
+       AND lockout_level = 1
+       AND locked_until - now()
+           BETWEEN interval '9 minutes 50 seconds'
+               AND interval '10 minutes'
+    FROM users
+    WHERE id = :'locktest_uid'
+), 'lockout level 1 berlangsung 10 menit');
+
+SELECT t.assert(
+    EXISTS(SELECT 1 FROM audit_logs
+           WHERE action = 'ACCOUNT_LOCKED'),
+    'penguncian akun tercatat di audit'
+);
+
+SELECT t.fails(
+    'login sukses selama lockout ditolak',
+    format(
+        'SELECT fn_login_succeeded(%L::uuid, %L)',
+        :'locktest_uid',
+        :'locktest_email'
+    ),
+    'Kondisi autentikasi tidak valid'
+);
+
+-- Simulasi berakhirnya durasi lockout pada fixture QA.
+UPDATE users
+SET locked_until = now() - interval '1 second'
+WHERE id = :'locktest_uid';
+
+SELECT fn_login_succeeded(
+    :'locktest_uid',
+    :'locktest_email'
+);
+
+SELECT t.assert((
+    SELECT locked_until IS NULL
+       AND failed_login_count = 0
+       AND lockout_level = 0
+       AND lockout_window_started_at IS NULL
+       AND last_login_at IS NOT NULL
+    FROM users
+    WHERE id = :'locktest_uid'
+), 'login sukses setelah lockout berakhir mereset penghitung dan level');
+
 
 \echo '=== D. Audit append-only & tidak membocorkan hash ==='
 SELECT t.fails('UPDATE audit_logs ditolak (bahkan untuk pemilik)', $q$UPDATE audit_logs SET action='x'$q$, 'append-only');
@@ -158,7 +223,7 @@ SELECT t.assert((SELECT count(*) FROM sigap_alerts)=0, 'sari tidak melihat SIGAP
 SELECT t.fails('warga tidak bisa mengubah blok/nomor rumahnya sendiri',
   $q$UPDATE users SET unit_id=(SELECT id FROM units ORDER BY id DESC LIMIT 1) WHERE id='00000000-0000-0000-0000-0000000000b2'$q$, 'hanya dapat diubah admin');
 SELECT t.fails('warga tidak bisa mengubah status akunnya sendiri',
-  $q$UPDATE users SET status='ditangguhkan' WHERE id='00000000-0000-0000-0000-0000000000b2'$q$, 'hanya dapat diubah admin');
+  $q$UPDATE users SET status='ditangguhkan' WHERE id='00000000-0000-0000-0000-0000000000b2'$q$, 'permission denied');
 WITH x AS (UPDATE users SET full_name='Diretas' WHERE id='00000000-0000-0000-0000-0000000000b1' RETURNING 1)
 SELECT t.assert((SELECT count(*) FROM x)=0, 'warga tidak bisa mengubah profil warga lain (IDOR, RLS: 0 baris terubah)');
 SELECT t.works('warga bisa mengubah nama/telepon akunnya sendiri',
