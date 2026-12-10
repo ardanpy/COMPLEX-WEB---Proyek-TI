@@ -239,8 +239,16 @@ class AdminController extends Controller
         $a = $this->me($r); $limit = $this->int($r, 'limit', 50, 1, 200); $offset = $this->int($r, 'offset', 0, 0, 100000);
         $role = in_array($r->query('role'), ['admin', 'warga', 'security'], true) ? $r->query('role') : null;
         $rows = Db::as($a->id, fn () => Database::select(
-            'select u.id, u.email, u.full_name, u.phone, u.role, u.status, u.activated_at, u.last_login_at, b.name as block, un.house_number
+            'select u.id, u.email, u.full_name, u.phone, u.role, u.status, u.activated_at, u.last_login_at, b.name as block, un.house_number,
+                    sec.failed_login_count,
+                    sec.locked_until,
+                    sec.lockout_level,
+                    sec.security_review_required_at,
+                    sec.security_suspended_at
                from users u left join units un on un.id = u.unit_id left join blocks b on b.id = un.block_id
+               left join lateral
+                   public.fn_admin_account_security(u.id) sec
+                   on true
               where (?::user_role is null or u.role = ?::user_role) order by u.created_at desc limit ? offset ?', [$role, $role, $limit, $offset]));
         return response()->json(['items' => $rows]);
     }

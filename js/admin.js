@@ -65,6 +65,34 @@ function accountRow(account) {
     account.activated_at ? "OTP terverifikasi" : "Menunggu OTP",
     [account.block, account.house_number].filter(Boolean).join(" No. ")].filter(Boolean).join(" · ");
   info.append(name, details);
+
+  const securityInfo = document.createElement("p");
+  const level = Number(account.lockout_level);
+  const locked = account.locked_until &&
+    new Date(account.locked_until).getTime() > Date.now();
+
+  if (account.security_suspended_at) {
+    securityInfo.textContent =
+      "Suspend keamanan - pemulihan melalui Admin";
+  } else if (account.security_review_required_at) {
+    securityInfo.textContent =
+      "Security review diperlukan - Level " + level;
+  } else if (locked) {
+    securityInfo.textContent =
+      "Terkunci - Level " + level +
+      " hingga " +
+      new Date(account.locked_until).toLocaleString("id-ID");
+  } else if (account.lockout_level == null) {
+    securityInfo.textContent =
+      "Informasi keamanan belum tersedia";
+  } else if (level > 0) {
+    securityInfo.textContent =
+      "Riwayat penguncian - Level " + level;
+  } else {
+    securityInfo.textContent = "Keamanan akun: Normal";
+  }
+
+  info.append(securityInfo);
   row.append(info);
   if (account.role === "admin") return row;
 
@@ -76,6 +104,83 @@ function accountRow(account) {
   select.replaceChildren(...Object.entries(statusLabels).map(([value, label]) => new Option(label, value)));
   select.value = account.status;
   const path = "/admin/users/" + encodeURIComponent(account.id);
+
+  function securityAction(label, recovery = false) {
+    const button = actionButton(label, async () => {
+      if (recovery && !window.confirm(
+        "Apakah identitas pengguna sudah diverifikasi?"
+      )) return;
+
+      const reason = window.prompt(
+        recovery ? "Alasan pemulihan akun:" :
+                   "Alasan penangguhan akun:"
+      );
+
+      if (reason === null) return;
+
+      const cleanReason = reason.trim();
+
+      if (cleanReason.length < 10 || cleanReason.length > 500) {
+        status.textContent =
+          "Alasan harus terdiri dari 10 sampai 500 karakter.";
+        return;
+      }
+
+      if (!window.confirm(
+        recovery ? "Lanjutkan pemulihan akun?" :
+                   "Tangguhkan akun dan cabut seluruh sesi?"
+      )) return;
+
+      button.disabled = true;
+
+      try {
+        const body = { reason: cleanReason };
+
+        if (recovery) {
+          body.identity_verified = true;
+        }
+
+        const result = await api(
+          path + (recovery
+            ? "/security-recover"
+            : "/security-suspend"),
+          {
+            method: "POST",
+            body,
+            csrf: true
+          }
+        );
+
+        status.textContent = recovery
+          ? "Pemulihan akun berhasil. Aktivasi OTP diperlukan."
+          : "Akun berhasil ditangguhkan.";
+
+        if (recovery) showPassword(result);
+
+        await loadAccounts(offset);
+      } catch (error) {
+        showError(error);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    return button;
+  }
+
+  if (account.security_suspended_at) {
+    actions.append(securityAction("Pulihkan akun", true));
+    row.append(actions);
+    return row;
+  }
+
+  if (account.security_review_required_at &&
+      account.status === "aktif") {
+    actions.append(securityAction("Suspend keamanan"));
+    row.append(actions);
+    return row;
+  }
+
   const update = actionButton("Simpan status", async () => {
     if (select.value === account.status) return;
     if (!window.confirm("Ubah status akun " + account.email + "?")) return;
