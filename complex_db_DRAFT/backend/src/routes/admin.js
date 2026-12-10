@@ -55,6 +55,7 @@ export default async function adminRoutes(app) {
     try {
       await q(req, (c) => c.query('SELECT fn_admin_reset_password($1, $2)', [req.params.id, hash]));
     } catch (e) {
+      if (e.code === 'P4090') return reply.code(409).send({ error: 'Gunakan prosedur pemulihan keamanan.' });
       if (e.code === '42501') return reply.code(403).send({ error: 'Hanya admin.' });
       if (/tidak ditemukan/i.test(e.message)) return reply.code(404).send({ error: 'Akun tidak ditemukan.' });
       throw e;
@@ -66,11 +67,18 @@ export default async function adminRoutes(app) {
     const st = req.body?.status;
     if (!uuidRe.test(req.params.id) || !['aktif', 'nonaktif', 'ditangguhkan'].includes(st)) return reply.code(400).send({ error: 'Data tidak valid.' });
     try {
-      const n = await q(req, async (c) => (await c.query("UPDATE users SET status = $1::user_status WHERE id = $2 AND role IN ('warga','security')", [st, req.params.id])).rowCount);
+      const n = await q(req, async (c) => (await c.query(
+        "SELECT CASE WHEN public.fn_admin_set_user_status($1::uuid, $2::user_status) THEN 1 ELSE 0 END AS changed",
+        [req.params.id, st]
+      )).rows[0].changed);
       if (!n) return reply.code(404).send({ error: 'Akun tidak ditemukan.' });
-      if (st !== 'aktif') await q(req, (c) => c.query("UPDATE sessions SET revoked_at = now(), revoked_reason = 'status_changed' WHERE user_id = $1 AND revoked_at IS NULL", [req.params.id]));
       return { ok: true };
-    } catch (e) { if (e.code === '23514' || e.code === 'P0001') return reply.code(400).send({ error: e.message }); throw e; }
+    } catch (e) {
+      if (e.code === 'P4090') return reply.code(409).send({ error: 'Gunakan prosedur pemulihan keamanan.' });
+      if (e.code === '42501') return reply.code(403).send({ error: 'Hanya admin.' });
+      if (e.code === '23514' || e.code === 'P0001') return reply.code(400).send({ error: 'Perubahan status tidak valid.' });
+      throw e;
+    }
   });
 
   // Rekap absen seluruh security (admin)

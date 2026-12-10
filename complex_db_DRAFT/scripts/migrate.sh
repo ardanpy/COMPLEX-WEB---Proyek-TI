@@ -21,7 +21,8 @@ progressive_lockout_suspension_guard \
 progressive_lockout_admin \
 progressive_lockout_admin_read \
 progressive_lockout_admin_guard \
-progressive_lockout_login_guard; do
+progressive_lockout_login_guard \
+progressive_lockout_privileges; do
   echo ">> patches/$f"
   psql -d "$DB" -q -v ON_ERROR_STOP=1 -f "$DIR/patches/$f.sql"
 done
