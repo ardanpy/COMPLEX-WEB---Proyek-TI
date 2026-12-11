@@ -312,8 +312,71 @@ SELECT t.assert(fn_otp_verify('00000000-0000-0000-0000-0000000000b1','password_r
 SELECT t.assert(fn_otp_issue('00000000-0000-0000-0000-0000000000b1','password_reset',t.h('222222'))='ok', 'kode baru setelah kedaluwarsa');
 SELECT t.assert(fn_otp_verify('00000000-0000-0000-0000-0000000000b1','password_reset',t.h('222222'),t.h('TB1'))='ok', 'verifikasi lupa-password ok');
 SELECT t.assert(fn_otp_verify('00000000-0000-0000-0000-0000000000b1','activation',t.h('222222'),t.h('TB9'))='invalid', 'kode untuk tujuan lain tidak berlaku silang');
+
+-- Fixture khusus database regression sementara.
+UPDATE users
+SET failed_login_count = 5,
+    locked_until = now() + interval '15 minutes',
+    lockout_level = 2,
+    lockout_window_started_at = now(),
+    security_review_required_at = TIMESTAMPTZ '2026-01-01 00:00:00+00'
+WHERE id = '00000000-0000-0000-0000-0000000000b1';
+
+SELECT t.assert((
+    SELECT
+failed_login_count = 5
+AND lockout_level = 2
+AND locked_until > now()
+AND lockout_window_started_at IS NOT NULL
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-01: fixture OTP memiliki lockout aktif');
+
 SELECT fn_set_password(t.h('TB1'),'$argon2id$v=19$m=19456,t=2,p=1$b$b');
 SELECT t.assert((SELECT revoked_at IS NOT NULL AND revoked_reason='password_changed' FROM sessions WHERE token_hash=t.h('sesi-lama')), 'ganti password mencabut SEMUA sesi lama');
+
+SELECT t.assert((
+    SELECT
+failed_login_count = 0
+AND locked_until IS NULL
+AND lockout_level = 0
+AND lockout_window_started_at IS NULL
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-02: reset OTP membersihkan seluruh atribut lockout');
+
+SELECT t.assert((
+    SELECT
+security_review_required_at =
+    TIMESTAMPTZ '2026-01-01 00:00:00+00'
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-03: reset OTP mempertahankan security review');
+
+
+-- Fixture khusus database regression sementara.
+UPDATE users
+SET failed_login_count = 5,
+    locked_until = now() + interval '15 minutes',
+    lockout_level = 2,
+    lockout_window_started_at = now(),
+    security_review_required_at = TIMESTAMPTZ '2026-01-01 00:00:00+00'
+WHERE id = '00000000-0000-0000-0000-0000000000b1';
+
+SELECT t.assert((
+    SELECT
+failed_login_count = 5
+AND lockout_level = 2
+AND locked_until > now()
+AND lockout_window_started_at IS NOT NULL
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-04: fixture reset admin memiliki lockout aktif');
+
 -- batas per jam
 DELETE FROM otp_challenges WHERE user_id='00000000-0000-0000-0000-0000000000b3';
 DO $$ BEGIN FOR i IN 1..5 LOOP
@@ -351,6 +414,32 @@ SELECT t.assert((SELECT activated_at IS NULL FROM users WHERE email='licik@compl
 RESET app.user_id;
 RESET ROLE;
 SELECT t.assert((SELECT activated_at IS NULL AND activation_expires_at > now() FROM users WHERE id='00000000-0000-0000-0000-0000000000b1'), 'setelah reset admin: budi wajib aktivasi ulang, batas 7 hari');
+
+SELECT t.assert((
+    SELECT
+failed_login_count = 0
+AND locked_until IS NULL
+AND lockout_level = 0
+AND lockout_window_started_at IS NULL
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-05: reset admin membersihkan seluruh atribut lockout');
+
+SELECT t.assert((
+    SELECT
+security_review_required_at =
+    TIMESTAMPTZ '2026-01-01 00:00:00+00'
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-06: reset admin mempertahankan security review');
+
+-- Bersihkan fixture setelah assertion selesai.
+UPDATE users
+SET security_review_required_at = NULL
+WHERE id = '00000000-0000-0000-0000-0000000000b1';
+
 SELECT t.assert((SELECT count(*) FROM audit_logs WHERE action='PASSWORD_RESET_BY_ADMIN')=1, 'reset oleh admin tercatat di audit');
 
 
