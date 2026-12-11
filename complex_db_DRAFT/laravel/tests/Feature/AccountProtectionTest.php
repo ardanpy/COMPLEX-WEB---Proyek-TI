@@ -103,14 +103,14 @@ class AccountProtectionTest extends TestCase
             $response = $this->getJson('/admin/users', $headers);
             $response->assertOk();
 
-            $budi = collect($response->json('items'))
-                ->firstWhere('email', 'budi@complex.test');
+            $suspended = collect($response->json('items'))
+                ->firstWhere('email', 'sari@complex.test');
 
-            $this->assertNotNull($budi);
-            $this->assertSame('ditangguhkan', $budi['status']);
-            $this->assertNotEmpty($budi['security_suspended_at']);
+            $this->assertNotNull($suspended);
+            $this->assertSame('ditangguhkan', $suspended['status']);
+            $this->assertNotEmpty($suspended['security_suspended_at']);
 
-            $id = $budi['id'];
+            $id = $suspended['id'];
 
             $this->postJson(
                 "/admin/users/$id/reset-password",
@@ -135,12 +135,12 @@ class AccountProtectionTest extends TestCase
             $after = collect(
                 $this->getJson('/admin/users', $headers)
                      ->assertOk()->json('items')
-            )->firstWhere('email', 'budi@complex.test');
+            )->firstWhere('email', 'sari@complex.test');
 
             $this->assertNotNull($after);
             $this->assertSame('ditangguhkan', $after['status']);
             $this->assertSame(
-                $budi['security_suspended_at'],
+                $suspended['security_suspended_at'],
                 $after['security_suspended_at']
             );
         } finally {
