@@ -50,3 +50,52 @@
 .admin-page dialog::backdrop { background: rgb(0 16 42 / 56%); }
 .admin-page dialog form { margin-top: 12px; }
 .admin-page [hidden] { display: none !important; }
+
+/* Account house availability */
+#houseAvailability {
+    display: block;
+    font-size: 13px;
+    margin-top: 6px;
+    min-height: 18px;
+}
+
+#houseAvailability[data-state="error"] {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+#houseAvailability[data-state="success"] {
+    color: #15803d;
+}
+
+#houseAvailability[data-state="checking"] {
+    color: #64748b;
+}
+
+#adminCreate input[aria-invalid="true"] {
+    border-color: #dc2626;
+    background-color: #fef2f2;
+}
+
+#adminCreate button[type="submit"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Account archive action */
+.admin-delete-button {
+    color: #b91c1c;
+    border-color: #dc2626;
+    background-color: transparent;
+}
+
+.admin-delete-button:hover:not(:disabled) {
+    color: #ffffff;
+    background-color: #b91c1c;
+    border-color: #b91c1c;
+}
+
+.admin-delete-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

@@ -37,7 +37,14 @@ class AuthController extends Controller
         if ($st === 'ok') {
             $subject = $purpose === 'activation' ? 'Kode aktivasi akun COMPLEX' : 'Kode reset password COMPLEX';
             // Isi email hanya kode + masa berlaku. JANGAN pernah memasukkan password.
-            Mail::raw("Kode Anda: $code\nBerlaku 10 menit. Jangan bagikan kode ini kepada siapa pun.", fn ($m) => $m->to($email)->subject($subject));
+            Mail::send(
+                ['html' => 'emails.otp', 'text' => 'emails.otp-text'],
+                [
+                    'code' => $code,
+                    'purpose' => $purpose,
+                ],
+                fn ($m) => $m->to($email)->subject($subject)
+            );
         }
         return (string) $st;
     }

@@ -192,39 +192,174 @@ class AdminController extends Controller
      * Admin mendaftarkan akun warga/security. Password sementara dibuat server dan ditampilkan SEKALI kepada admin
      * (diberikan lewat jalur lain, bukan email). Akun wajib aktivasi OTP email saat login pertama.
      */
+    public function houseAvailability(Request $r): JsonResponse
+    {
+        $a = $this->me($r);
+
+        $block = filter_var(
+            $r->query('block_id'),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1, 'max_range' => 32767]]
+        );
+
+        $number = strtoupper(trim((string) $r->query('house_number')));
+
+        if (!$block || !preg_match('~^[A-Z0-9/-]{1,10}$~D', $number)) {
+            return response()->json([
+                'error' => 'Blok atau nomor rumah tidak valid.'
+            ], 422);
+        }
+
+        $row = Db::as($a->id, fn () => Database::selectOne(
+            "select
+                case when un.id is not null then 1 else 0 end as registered,
+                case when exists (
+                    select 1 from users u
+                    where u.unit_id = un.id and u.role = 'warga'
+                      and u.archived_at is null
+                ) then 1 else 0 end as occupied
+             from blocks b
+             left join units un
+               on un.block_id = b.id and un.house_number = ?
+             where b.id = ?",
+            [$number, $block]
+        ));
+
+        if (!$row) {
+            return response()->json([
+                'error' => 'Blok tidak ditemukan.'
+            ], 422);
+        }
+
+        return response()->json([
+            'available' => (int) $row->occupied === 0,
+            'registered' => (int) $row->registered === 1,
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    public function archiveUser(Request $r, string $id): JsonResponse
+    {
+        $a = $this->me($r);
+
+        if (!\Illuminate\Support\Str::isUuid($id)) {
+            return response()->json([
+                'error' => 'ID akun tidak valid.'
+            ], 422);
+        }
+
+        $reason = $r->input('reason');
+
+        if (!is_string($reason) ||
+            mb_strlen(trim($reason)) < 10 ||
+            mb_strlen(trim($reason)) > 500) {
+            return response()->json([
+                'error' => 'Alasan penghapusan harus 10 sampai 500 karakter.'
+            ], 422);
+        }
+
+        try {
+            Db::as($a->id, fn () => Database::select(
+                'select public.fn_admin_archive_user(?::uuid, ?)',
+                [$id, trim($reason)]
+            ));
+        } catch (QueryException $e) {
+            if ($e->getCode() === '42501') {
+                return response()->json([
+                    'error' => 'Akses ditolak.'
+                ], 403);
+            }
+
+            if ($e->getCode() === 'P0002') {
+                return response()->json([
+                    'error' => 'Akun tidak ditemukan.'
+                ], 404);
+            }
+
+            if ($e->getCode() === 'P4090') {
+                return response()->json([
+                    'error' => 'Akun tidak dapat dihapus. Periksa status keamanan atau jadwal petugas.'
+                ], 409);
+            }
+
+            throw $e;
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Akun berhasil dihapus.'
+        ])->header('Cache-Control', 'no-store');
+    }
+
     public function createUser(Request $r): JsonResponse
     {
         $a = $this->me($r);
         $role = $r->input('role'); $email = mb_strtolower(trim((string) $r->input('email'))); $name = trim((string) $r->input('full_name'));
         if (!in_array($role, ['warga', 'security'], true)) return response()->json(['error' => 'Role harus warga atau security.'], 400);
         if ($email === '' || mb_strlen($name) < 2) return response()->json(['error' => 'Email dan nama wajib diisi.'], 400);
-        if ($role === 'security' && !preg_match('/^[0-9]{8,15}$/D', $this->phone($r->input('phone')) ?? '')) {
-            return response()->json(['error' => 'Nomor telepon Satpam wajib diisi dengan nomor yang valid.'], 422);
+        $phone = $this->phone($r->input('phone'));
+        if ($phone !== null && str_starts_with($phone, '0')) {
+            $phone = '62'.substr($phone, 1);
+        }
+        if (!preg_match('/^628[0-9]{8,11}$/D', $phone ?? '')) {
+            return response()->json(['error' => 'Nomor HP Indonesia yang valid wajib diisi.'], 422);
         }
         $temp = Passwords::temp(); $hash = Passwords::hash($temp);
         try {
-            $row = Db::as($a->id, function () use ($r, $a, $role, $email, $name, $hash) {
+            $row = Db::as($a->id, function () use ($r, $a, $role, $email, $name, $hash, $phone) {
                 $unitId = null;
                 if ($role === 'warga') {
                     $block = filter_var($r->input('block_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 32767]]);
                     $number = strtoupper(trim((string) $r->input('house_number')));
                     if (!$block || !preg_match('~^[A-Z0-9/-]{1,10}$~D', $number)) return null;
-                    if ($r->boolean('create_unit')) {
-                        Database::insert('insert into units (block_id, house_number)
-                            select id, ? from blocks where id = ? on conflict (block_id, house_number) do nothing',
-                            [$number, $block]);
-                    }
-                    $u = Database::selectOne('select id from units where block_id = ? and house_number = ?', [$block, $number]);
+                    Database::insert('insert into units (block_id, house_number)
+                        select id, ? from blocks where id = ?
+                        on conflict (block_id, house_number) do nothing',
+                        [$number, $block]);
+                    $u = Database::selectOne('select id from units where block_id = ? and house_number = ? for update', [$block, $number]);
                     if (!$u) return null;
                     $unitId = $u->id;
+
+                    $occupied = Database::selectOne(
+                        "select id from users
+                         where unit_id = ? and role = 'warga'
+                           and archived_at is null
+                         limit 1",
+                        [$unitId]
+                    );
+
+                    if ($occupied) {
+                        throw new \DomainException('Rumah sudah digunakan.');
+                    }
                 }
                 return Database::selectOne(
                     'insert into users (email, full_name, phone, role, unit_id, password_hash, created_by)
                      values (?, ?, ?, ?::user_role, ?, ?, ?::uuid) returning id, email, full_name, role',
-                    [$email, $name, $this->phone($r->input('phone')), $role, $unitId, $hash, $a->id]);
+                    [$email, $name, $phone, $role, $unitId, $hash, $a->id]);
             });
+        } catch (\DomainException $e) {
+            return response()->json([
+                'error' => 'Nomor rumah ini sudah digunakan oleh akun warga lain.'
+            ], 409);
         } catch (QueryException $e) {
-            if ($e->getCode() === '23505') return response()->json(['error' => 'Email sudah terdaftar.'], 409);
+            if ($e->getCode() === '23505') {
+                $detail = (string) ($e->errorInfo[2] ?? '');
+
+                if (str_contains($detail, '"users_one_current_resident_per_unit"')) {
+                    return response()->json([
+                        'error' => 'Nomor rumah ini sudah digunakan oleh akun warga lain.'
+                    ], 409);
+                }
+
+                if (str_contains($detail, '"users_email_uq"')) {
+                    return response()->json([
+                        'error' => 'Email sudah terdaftar.'
+                    ], 409);
+                }
+
+                return response()->json([
+                    'error' => 'Data akun sudah digunakan.'
+                ], 409);
+            }
             if ($e->getCode() === '23514') return response()->json(['error' => 'Data tidak memenuhi aturan (cek email/telepon/nama).'], 400);
             throw $e;
         }
@@ -249,7 +384,8 @@ class AdminController extends Controller
                left join lateral
                    public.fn_admin_account_security(u.id) sec
                    on true
-              where (?::user_role is null or u.role = ?::user_role) order by u.created_at desc limit ? offset ?', [$role, $role, $limit, $offset]));
+              where u.archived_at is null
+                and (?::user_role is null or u.role = ?::user_role) order by u.created_at desc limit ? offset ?', [$role, $role, $limit, $offset]));
         return response()->json(['items' => $rows]);
     }
 

@@ -40,10 +40,110 @@ window.addEventListener("pagehide", () => {
 });
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
 
+const houseInput = create.elements.house_number;
+const blockInput = create.elements.block_id;
+const houseFeedback = byId("houseAvailability");
+const createButton = create.querySelector('button[type="submit"]');
+
+let houseCheckRevision = 0;
+let houseCheckTimer;
+let houseReady = false;
+let creatingAccount = false;
+
+function syncCreateButton() {
+  createButton.disabled =
+    creatingAccount || (role.value === "warga" && !houseReady);
+}
+
+function houseMessage(message, state = "") {
+  houseFeedback.textContent = message;
+  houseFeedback.dataset.state = state;
+  houseInput.setAttribute(
+    "aria-invalid",
+    state === "error" ? "true" : "false"
+  );
+}
+
+function scheduleHouseCheck() {
+  clearTimeout(houseCheckTimer);
+
+  const current = ++houseCheckRevision;
+  houseReady = false;
+
+  if (role.value !== "warga") {
+    houseMessage("");
+    syncCreateButton();
+    return;
+  }
+
+  syncCreateButton();
+
+  const block = blockInput.value;
+  const number = houseInput.value.trim().toUpperCase();
+
+  if (!block || !number) {
+    houseMessage("Pilih blok dan isi nomor rumah.");
+    return;
+  }
+
+  if (!/^[A-Z0-9/-]{1,10}$/.test(number)) {
+    houseMessage("Nomor rumah tidak valid.", "error");
+    return;
+  }
+
+  houseMessage("Memeriksa ketersediaan rumah...", "checking");
+
+  houseCheckTimer = setTimeout(async () => {
+    try {
+      const query = new URLSearchParams({
+        block_id: block,
+        house_number: number
+      });
+
+      const result = await api(
+        "/admin/users/house-availability?" + query
+      );
+
+      if (current !== houseCheckRevision) return;
+
+      houseReady = result.available === true;
+
+      if (!houseReady) {
+        houseMessage(
+          "Nomor rumah ini sudah digunakan oleh akun warga lain.",
+          "error"
+        );
+      } else if (result.registered) {
+        houseMessage("Nomor rumah tersedia.", "success");
+      } else {
+        houseMessage(
+          "Rumah baru tersedia dan akan didaftarkan otomatis.",
+          "success"
+        );
+      }
+    } catch (error) {
+      if (current !== houseCheckRevision) return;
+
+      houseReady = false;
+      houseMessage(
+        "Ketersediaan rumah gagal diperiksa. Coba kembali.",
+        "error"
+      );
+
+      if (error.status === 401) goToLogin();
+    } finally {
+      if (current === houseCheckRevision) {
+        syncCreateButton();
+      }
+    }
+  }, 350);
+}
+
 function syncUnit() {
   unit.hidden = role.value !== "warga";
   unit.disabled = unit.hidden;
-  create.elements.phone.required = role.value === "security";
+  create.elements.phone.required = true;
+  scheduleHouseCheck();
 }
 
 function actionButton(label, action) {
@@ -209,6 +309,66 @@ function accountRow(account) {
     }
   });
   actions.append(select, update, reset);
+  if (!account.security_review_required_at &&
+      !account.security_suspended_at) {
+
+    const archiveButton = actionButton(
+      "Hapus akun",
+      async () => {
+
+        const reason = window.prompt(
+          "Masukkan alasan penghapusan akun:"
+        );
+
+        if (reason === null) return;
+
+        const cleanReason = reason.trim();
+
+        if (cleanReason.length < 10 ||
+            cleanReason.length > 500) {
+          status.textContent =
+            "Alasan penghapusan harus 10 sampai 500 karakter.";
+          return;
+        }
+
+        if (!window.confirm(
+          "Hapus akun " + account.full_name +
+          "? Pengguna tidak dapat login kembali."
+        )) return;
+
+        archiveButton.disabled = true;
+
+        try {
+          await api(path + "/archive", {
+            method: "POST",
+            body: { reason: cleanReason },
+            csrf: true
+          });
+
+          status.textContent =
+            "Akun berhasil dihapus.";
+
+          scheduleHouseCheck();
+
+          await loadAccounts();
+
+          if (account.role === "security") {
+            await loadGuardSchedule();
+          }
+
+        } catch (error) {
+          showError(error);
+        } finally {
+          archiveButton.disabled = false;
+        }
+      }
+    );
+
+    archiveButton.classList.add("admin-delete-button");
+
+    actions.append(archiveButton);
+  }
+
   row.append(actions);
   return row;
 }
@@ -235,13 +395,18 @@ async function loadAccounts(position = 0) {
 }
 
 role.addEventListener("change", syncUnit);
+houseInput.addEventListener("input", scheduleHouseCheck);
+blockInput.addEventListener("change", scheduleHouseCheck);
 filter.addEventListener("change", () => loadAccounts());
 previous.addEventListener("click", () => loadAccounts(Math.max(0, offset - pageSize)));
 next.addEventListener("click", () => loadAccounts(offset + pageSize));
 create.addEventListener("submit", async event => {
   event.preventDefault();
-  const button = event.submitter;
-  button.disabled = true;
+  if (creatingAccount ||
+      (role.value === "warga" && !houseReady)) return;
+
+  creatingAccount = true;
+  syncCreateButton();
   status.textContent = "";
   try {
     const body = Object.fromEntries(new FormData(create));
@@ -256,7 +421,8 @@ create.addEventListener("submit", async event => {
   } catch (error) {
     showError(error);
   } finally {
-    button.disabled = false;
+    creatingAccount = false;
+    scheduleHouseCheck();
   }
 });
 

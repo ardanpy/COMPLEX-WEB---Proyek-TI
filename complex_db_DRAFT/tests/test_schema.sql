@@ -250,11 +250,22 @@ SELECT t.assert((SELECT count(*) FROM facility_requests)=4, 'admin melihat selur
 WITH u AS (UPDATE reports SET status='diproses' WHERE title='Lampu jalan mati' RETURNING 1) SELECT t.assert((SELECT count(*) FROM u)=1, 'admin bisa mengubah status laporan');
 SELECT t.assert((SELECT changed_by FROM report_status_history h JOIN reports r ON r.id=h.report_id WHERE r.title='Lampu jalan mati' AND h.to_status='diproses')='00000000-0000-0000-0000-0000000000a1', 'riwayat status mencatat admin pelaku');
 SELECT t.assert((SELECT count(*) FROM audit_logs)>0, 'admin dapat membaca audit log');
+-- Fixture alamat terpisah untuk aturan satu rumah satu akun.
+INSERT INTO units (block_id, house_number)
+SELECT b.id, v.h
+FROM blocks b
+CROSS JOIN (VALUES
+    ('QA-REG'),
+    ('QA-OTP'),
+    ('QA-ACT')
+) v(h)
+WHERE b.name = 'Jati 1';
+
 SELECT t.works('admin (via app) mendaftarkan warga baru',
-  $q$INSERT INTO users(email,full_name,phone,unit_id,password_hash,created_by) VALUES('baru@complex.test','Warga Baru','6281200000009',(SELECT id FROM units LIMIT 1),'$2a$06$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','00000000-0000-0000-0000-0000000000a1')$q$);
+  $q$INSERT INTO users(email,full_name,phone,unit_id,password_hash,created_by) VALUES('baru@complex.test','Warga Baru','6281200000009',(SELECT u.id FROM units u JOIN blocks b ON b.id=u.block_id WHERE b.name='Jati 1' AND u.house_number='QA-REG'),'$2a$06$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','00000000-0000-0000-0000-0000000000a1')$q$);
 SELECT t.assert((SELECT actor_id FROM audit_logs WHERE entity='users' AND details->'new'->>'email'='baru@complex.test')='00000000-0000-0000-0000-0000000000a1', 'audit mencatat admin yang mendaftarkan warga');
 SELECT t.works('admin (via app) memindahkan rumah warga',
-  $q$UPDATE users SET unit_id=(SELECT id FROM units ORDER BY id DESC LIMIT 1) WHERE id='00000000-0000-0000-0000-0000000000b3'$q$);
+  $q$UPDATE users SET unit_id=(SELECT id FROM units WHERE house_number NOT IN ('QA-REG','QA-OTP','QA-ACT') ORDER BY id DESC LIMIT 1) WHERE id='00000000-0000-0000-0000-0000000000b3'$q$);
 SELECT t.works('admin mengubah data petugas keamanan', $q$UPDATE security_guards SET name='Pak Baru' WHERE slot=1$q$);
 RESET ROLE;
 
@@ -277,7 +288,7 @@ RESET ROLE;
 CREATE FUNCTION t.h(text) RETURNS bytea LANGUAGE sql IMMUTABLE AS $$ SELECT sha256(convert_to($1, 'UTF8')) $$;
 GRANT EXECUTE ON FUNCTION t.h(text) TO complex_app;
 INSERT INTO users(id,email,full_name,password_hash,unit_id,created_by) VALUES
- ('00000000-0000-0000-0000-0000000000c1','pending@complex.test','Warga Pending','$argon2id$v=19$m=19456,t=2,p=1$aaaa$bbbb',(SELECT min(id) FROM units),'00000000-0000-0000-0000-0000000000a1');
+ ('00000000-0000-0000-0000-0000000000c1','pending@complex.test','Warga Pending','$argon2id$v=19$m=19456,t=2,p=1$aaaa$bbbb',(SELECT u.id FROM units u JOIN blocks b ON b.id=u.block_id WHERE b.name='Jati 1' AND u.house_number='QA-OTP'),'00000000-0000-0000-0000-0000000000a1');
 SELECT t.assert((SELECT activated_at IS NULL FROM users WHERE id='00000000-0000-0000-0000-0000000000c1'), 'akun baru dari admin belum aktif (activated_at NULL)');
 SELECT t.assert(fn_otp_issue('00000000-0000-0000-0000-0000000000b1','activation',t.h('x'))='ineligible', 'OTP aktivasi untuk akun yang sudah aktif ditolak (ineligible)');
 SELECT t.assert(fn_otp_issue('00000000-0000-0000-0000-0000000000c1','password_reset',t.h('x'))='ineligible', 'OTP lupa-password untuk akun belum aktif ditolak');
@@ -409,7 +420,7 @@ SELECT t.works('admin mereset password warga (jadi password sementara + aktivasi
 SELECT t.fails('admin tidak bisa mereset password ADMIN lain lewat fungsi ini',
   $q$SELECT fn_admin_reset_password('00000000-0000-0000-0000-0000000000a1','$argon2id$v=19$m=19456,t=2,p=1$tmp$tmp')$q$, 'tidak ditemukan');
 SELECT t.works('admin (via app) mendaftarkan warga: activated_at dipaksa NULL walau dicoba diisi',
-  $q$INSERT INTO users(email,full_name,phone,unit_id,password_hash,activated_at,created_by) VALUES('licik@complex.test','Warga Licik','6281200000077',(SELECT min(id) FROM units),'$argon2id$v=19$m=19456,t=2,p=1$z$z',now(),'00000000-0000-0000-0000-0000000000a1')$q$);
+  $q$INSERT INTO users(email,full_name,phone,unit_id,password_hash,activated_at,created_by) VALUES('licik@complex.test','Warga Licik','6281200000077',(SELECT u.id FROM units u JOIN blocks b ON b.id=u.block_id WHERE b.name='Jati 1' AND u.house_number='QA-ACT'),'$argon2id$v=19$m=19456,t=2,p=1$z$z',now(),'00000000-0000-0000-0000-0000000000a1')$q$);
 SELECT t.assert((SELECT activated_at IS NULL FROM users WHERE email='licik@complex.test'), 'aplikasi tidak bisa melompati OTP lewat INSERT akun aktif');
 RESET app.user_id;
 RESET ROLE;

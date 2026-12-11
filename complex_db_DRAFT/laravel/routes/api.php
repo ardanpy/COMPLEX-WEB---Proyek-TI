@@ -50,7 +50,9 @@ Route::middleware('session.auth:security,admin')->group(function () {
 
 // ---- Admin ----
 Route::middleware('session.auth:admin')->prefix('admin')->group(function () {
+    Route::get('/users/house-availability', [AdminController::class, 'houseAvailability']);
     Route::post('/users', [AdminController::class, 'createUser']);
+    Route::post('/users/{id}/archive', [AdminController::class, 'archiveUser']);
     Route::get('/users', [AdminController::class, 'users']);
     Route::post('/users/{id}/reset-password', [AdminController::class, 'resetPassword']);
     Route::post('/users/{id}/security-suspend', [AdminController::class, 'securitySuspend']);
