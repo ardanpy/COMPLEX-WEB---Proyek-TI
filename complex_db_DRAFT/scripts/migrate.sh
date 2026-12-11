@@ -23,7 +23,8 @@ progressive_lockout_admin_read \
 progressive_lockout_admin_guard \
 progressive_lockout_login_guard \
 progressive_lockout_privileges \
-progressive_lockout_password_reset; do
+progressive_lockout_password_reset \
+progressive_lockout_otp_transaction; do
   echo ">> patches/$f"
   psql -d "$DB" -q -v ON_ERROR_STOP=1 -f "$DIR/patches/$f.sql"
 done
