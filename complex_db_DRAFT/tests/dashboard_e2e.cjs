@@ -356,6 +356,14 @@ async function main() {
     await waitForText(budi, "#adminStatus", "hanya dapat dibuka oleh admin");
     assert.ok(await budi.locator("#adminContent").isHidden());
     await api(budi, "/admin/users", { status: 403 });
+    const shiftBefore = (await api(admin, "/security/guards")).shift;
+    const assigned = [];
+    for (const slot of [1, 2]) {
+      const phone = "62800000000" + slot;
+      const result = await api(admin, "/admin/users", { method: "POST", status: 201,
+        data: { role: "security", full_name: "Satpam QA " + slot, email: `guard${slot}-${run}@complex.test`, phone } });
+      assigned.push({ ...result.user, phone });
+    }
     await admin.goto("/beranda.html");
     await admin.getByRole("link", { name: "Kelola akun" }).click();
     const form = admin.locator("#adminCreate");
@@ -422,15 +430,17 @@ async function main() {
 
     const guards = admin.locator("#adminGuards");
     await admin.getByText("Atur petugas dan shift", { exact: true }).click();
-    await guards.getByLabel("Petugas 1", { exact: true }).fill("Petugas Pagi QA");
-    await guards.getByLabel("Petugas 2", { exact: true }).fill("Petugas Malam QA");
-    await guards.getByLabel("Mulai shift (WIB)").fill("06:30");
-    await guards.getByLabel("Durasi (jam)").fill("12");
+    for (const [index, account] of assigned.entries()) {
+      await guards.getByLabel("Petugas " + (index + 1), { exact: true }).selectOption(account.id);
+      assert.equal(await guards.getByLabel("Telepon petugas " + (index + 1)).inputValue(), account.phone);
+    }
+    await guards.getByLabel("Durasi (jam)").fill("8");
     await guards.getByRole("button").click();
     await waitForText(admin, "#adminGuards [role=status]", "disimpan");
     const scheduleAfterAdmin = await api(budi, "/security/guards");
-    assert.equal(scheduleAfterAdmin.shift.start, "06:30");
-    assert.equal(scheduleAfterAdmin.guards[0].name, "Petugas Pagi QA");
+    assert.equal(scheduleAfterAdmin.shift.start, shiftBefore.start);
+    assert.equal(Number(scheduleAfterAdmin.shift.hours), 8);
+    assert.deepEqual(scheduleAfterAdmin.guards.map(g => g.phone), assigned.map(a => a.phone));
 
     await budi.goto("/beranda.html");
     await budi.getByText(title, { exact: true }).click();

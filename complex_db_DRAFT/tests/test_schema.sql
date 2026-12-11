@@ -84,13 +84,78 @@ UPDATE sigap_alerts SET status='menuju_lokasi' WHERE user_id='00000000-0000-0000
 SELECT t.assert((SELECT dispatched_at IS NOT NULL FROM sigap_alerts WHERE user_id='00000000-0000-0000-0000-0000000000b1'), 'SIGAP: dispatched_at terisi otomatis');
 SELECT t.assert(EXISTS(SELECT 1 FROM notifications WHERE title='SIGAP: peringatan darurat'), 'SIGAP: admin mendapat notifikasi');
 
-SELECT fn_login_failed('00000000-0000-0000-0000-0000000000b3','andre@complex.test','10.0.0.9') FROM generate_series(1,4);
-SELECT t.assert((SELECT locked_until IS NULL FROM users WHERE id='00000000-0000-0000-0000-0000000000b3'), 'akun belum terkunci setelah 4 gagal');
-SELECT fn_login_failed('00000000-0000-0000-0000-0000000000b3','andre@complex.test','10.0.0.9');
-SELECT t.assert((SELECT locked_until > now() AND failed_login_count=5 FROM users WHERE id='00000000-0000-0000-0000-0000000000b3'), 'akun terkunci 15 menit setelah 5 gagal');
-SELECT t.assert(EXISTS(SELECT 1 FROM audit_logs WHERE action='ACCOUNT_LOCKED'), 'penguncian akun tercatat di audit');
-SELECT fn_login_succeeded('00000000-0000-0000-0000-0000000000b3','andre@complex.test','10.0.0.9');
-SELECT t.assert((SELECT locked_until IS NULL AND failed_login_count=0 AND last_login_at IS NOT NULL FROM users WHERE id='00000000-0000-0000-0000-0000000000b3'), 'login sukses mereset penghitung & kunci');
+
+-- Fixture khusus database regression yang disposable.
+SELECT id AS uid, email
+FROM users
+WHERE role = 'warga'
+  AND status = 'aktif'
+  AND activated_at IS NOT NULL
+  AND failed_login_count = 0
+  AND locked_until IS NULL
+  AND lockout_level = 0
+ORDER BY id
+LIMIT 1 \gset locktest_
+
+SELECT fn_login_failed(
+    :'locktest_uid', :'locktest_email'
+) FROM generate_series(1,4);
+
+SELECT t.assert((
+    SELECT locked_until IS NULL
+    FROM users WHERE id = :'locktest_uid'
+), 'akun belum terkunci setelah 4 gagal');
+
+SELECT fn_login_failed(
+    :'locktest_uid', :'locktest_email'
+);
+
+SELECT t.assert((
+    SELECT failed_login_count = 5
+       AND lockout_level = 1
+       AND locked_until - now()
+           BETWEEN interval '9 minutes 50 seconds'
+               AND interval '10 minutes'
+    FROM users
+    WHERE id = :'locktest_uid'
+), 'lockout level 1 berlangsung 10 menit');
+
+SELECT t.assert(
+    EXISTS(SELECT 1 FROM audit_logs
+           WHERE action = 'ACCOUNT_LOCKED'),
+    'penguncian akun tercatat di audit'
+);
+
+SELECT t.fails(
+    'login sukses selama lockout ditolak',
+    format(
+        'SELECT fn_login_succeeded(%L::uuid, %L)',
+        :'locktest_uid',
+        :'locktest_email'
+    ),
+    'Kondisi autentikasi tidak valid'
+);
+
+-- Simulasi berakhirnya durasi lockout pada fixture QA.
+UPDATE users
+SET locked_until = now() - interval '1 second'
+WHERE id = :'locktest_uid';
+
+SELECT fn_login_succeeded(
+    :'locktest_uid',
+    :'locktest_email'
+);
+
+SELECT t.assert((
+    SELECT locked_until IS NULL
+       AND failed_login_count = 0
+       AND lockout_level = 0
+       AND lockout_window_started_at IS NULL
+       AND last_login_at IS NOT NULL
+    FROM users
+    WHERE id = :'locktest_uid'
+), 'login sukses setelah lockout berakhir mereset penghitung dan level');
+
 
 \echo '=== D. Audit append-only & tidak membocorkan hash ==='
 SELECT t.fails('UPDATE audit_logs ditolak (bahkan untuk pemilik)', $q$UPDATE audit_logs SET action='x'$q$, 'append-only');
@@ -158,7 +223,7 @@ SELECT t.assert((SELECT count(*) FROM sigap_alerts)=0, 'sari tidak melihat SIGAP
 SELECT t.fails('warga tidak bisa mengubah blok/nomor rumahnya sendiri',
   $q$UPDATE users SET unit_id=(SELECT id FROM units ORDER BY id DESC LIMIT 1) WHERE id='00000000-0000-0000-0000-0000000000b2'$q$, 'hanya dapat diubah admin');
 SELECT t.fails('warga tidak bisa mengubah status akunnya sendiri',
-  $q$UPDATE users SET status='ditangguhkan' WHERE id='00000000-0000-0000-0000-0000000000b2'$q$, 'hanya dapat diubah admin');
+  $q$UPDATE users SET status='ditangguhkan' WHERE id='00000000-0000-0000-0000-0000000000b2'$q$, 'permission denied');
 WITH x AS (UPDATE users SET full_name='Diretas' WHERE id='00000000-0000-0000-0000-0000000000b1' RETURNING 1)
 SELECT t.assert((SELECT count(*) FROM x)=0, 'warga tidak bisa mengubah profil warga lain (IDOR, RLS: 0 baris terubah)');
 SELECT t.works('warga bisa mengubah nama/telepon akunnya sendiri',
@@ -185,11 +250,22 @@ SELECT t.assert((SELECT count(*) FROM facility_requests)=4, 'admin melihat selur
 WITH u AS (UPDATE reports SET status='diproses' WHERE title='Lampu jalan mati' RETURNING 1) SELECT t.assert((SELECT count(*) FROM u)=1, 'admin bisa mengubah status laporan');
 SELECT t.assert((SELECT changed_by FROM report_status_history h JOIN reports r ON r.id=h.report_id WHERE r.title='Lampu jalan mati' AND h.to_status='diproses')='00000000-0000-0000-0000-0000000000a1', 'riwayat status mencatat admin pelaku');
 SELECT t.assert((SELECT count(*) FROM audit_logs)>0, 'admin dapat membaca audit log');
+-- Fixture alamat terpisah untuk aturan satu rumah satu akun.
+INSERT INTO units (block_id, house_number)
+SELECT b.id, v.h
+FROM blocks b
+CROSS JOIN (VALUES
+    ('QA-REG'),
+    ('QA-OTP'),
+    ('QA-ACT')
+) v(h)
+WHERE b.name = 'Jati 1';
+
 SELECT t.works('admin (via app) mendaftarkan warga baru',
-  $q$INSERT INTO users(email,full_name,phone,unit_id,password_hash,created_by) VALUES('baru@complex.test','Warga Baru','6281200000009',(SELECT id FROM units LIMIT 1),'$2a$06$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','00000000-0000-0000-0000-0000000000a1')$q$);
+  $q$INSERT INTO users(email,full_name,phone,unit_id,password_hash,created_by) VALUES('baru@complex.test','Warga Baru','6281200000009',(SELECT u.id FROM units u JOIN blocks b ON b.id=u.block_id WHERE b.name='Jati 1' AND u.house_number='QA-REG'),'$2a$06$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','00000000-0000-0000-0000-0000000000a1')$q$);
 SELECT t.assert((SELECT actor_id FROM audit_logs WHERE entity='users' AND details->'new'->>'email'='baru@complex.test')='00000000-0000-0000-0000-0000000000a1', 'audit mencatat admin yang mendaftarkan warga');
 SELECT t.works('admin (via app) memindahkan rumah warga',
-  $q$UPDATE users SET unit_id=(SELECT id FROM units ORDER BY id DESC LIMIT 1) WHERE id='00000000-0000-0000-0000-0000000000b3'$q$);
+  $q$UPDATE users SET unit_id=(SELECT id FROM units WHERE house_number NOT IN ('QA-REG','QA-OTP','QA-ACT') ORDER BY id DESC LIMIT 1) WHERE id='00000000-0000-0000-0000-0000000000b3'$q$);
 SELECT t.works('admin mengubah data petugas keamanan', $q$UPDATE security_guards SET name='Pak Baru' WHERE slot=1$q$);
 RESET ROLE;
 
@@ -212,7 +288,7 @@ RESET ROLE;
 CREATE FUNCTION t.h(text) RETURNS bytea LANGUAGE sql IMMUTABLE AS $$ SELECT sha256(convert_to($1, 'UTF8')) $$;
 GRANT EXECUTE ON FUNCTION t.h(text) TO complex_app;
 INSERT INTO users(id,email,full_name,password_hash,unit_id,created_by) VALUES
- ('00000000-0000-0000-0000-0000000000c1','pending@complex.test','Warga Pending','$argon2id$v=19$m=19456,t=2,p=1$aaaa$bbbb',(SELECT min(id) FROM units),'00000000-0000-0000-0000-0000000000a1');
+ ('00000000-0000-0000-0000-0000000000c1','pending@complex.test','Warga Pending','$argon2id$v=19$m=19456,t=2,p=1$aaaa$bbbb',(SELECT u.id FROM units u JOIN blocks b ON b.id=u.block_id WHERE b.name='Jati 1' AND u.house_number='QA-OTP'),'00000000-0000-0000-0000-0000000000a1');
 SELECT t.assert((SELECT activated_at IS NULL FROM users WHERE id='00000000-0000-0000-0000-0000000000c1'), 'akun baru dari admin belum aktif (activated_at NULL)');
 SELECT t.assert(fn_otp_issue('00000000-0000-0000-0000-0000000000b1','activation',t.h('x'))='ineligible', 'OTP aktivasi untuk akun yang sudah aktif ditolak (ineligible)');
 SELECT t.assert(fn_otp_issue('00000000-0000-0000-0000-0000000000c1','password_reset',t.h('x'))='ineligible', 'OTP lupa-password untuk akun belum aktif ditolak');
@@ -247,8 +323,71 @@ SELECT t.assert(fn_otp_verify('00000000-0000-0000-0000-0000000000b1','password_r
 SELECT t.assert(fn_otp_issue('00000000-0000-0000-0000-0000000000b1','password_reset',t.h('222222'))='ok', 'kode baru setelah kedaluwarsa');
 SELECT t.assert(fn_otp_verify('00000000-0000-0000-0000-0000000000b1','password_reset',t.h('222222'),t.h('TB1'))='ok', 'verifikasi lupa-password ok');
 SELECT t.assert(fn_otp_verify('00000000-0000-0000-0000-0000000000b1','activation',t.h('222222'),t.h('TB9'))='invalid', 'kode untuk tujuan lain tidak berlaku silang');
+
+-- Fixture khusus database regression sementara.
+UPDATE users
+SET failed_login_count = 5,
+    locked_until = now() + interval '15 minutes',
+    lockout_level = 2,
+    lockout_window_started_at = now(),
+    security_review_required_at = TIMESTAMPTZ '2026-01-01 00:00:00+00'
+WHERE id = '00000000-0000-0000-0000-0000000000b1';
+
+SELECT t.assert((
+    SELECT
+failed_login_count = 5
+AND lockout_level = 2
+AND locked_until > now()
+AND lockout_window_started_at IS NOT NULL
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-01: fixture OTP memiliki lockout aktif');
+
 SELECT fn_set_password(t.h('TB1'),'$argon2id$v=19$m=19456,t=2,p=1$b$b');
 SELECT t.assert((SELECT revoked_at IS NOT NULL AND revoked_reason='password_changed' FROM sessions WHERE token_hash=t.h('sesi-lama')), 'ganti password mencabut SEMUA sesi lama');
+
+SELECT t.assert((
+    SELECT
+failed_login_count = 0
+AND locked_until IS NULL
+AND lockout_level = 0
+AND lockout_window_started_at IS NULL
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-02: reset OTP membersihkan seluruh atribut lockout');
+
+SELECT t.assert((
+    SELECT
+security_review_required_at =
+    TIMESTAMPTZ '2026-01-01 00:00:00+00'
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-03: reset OTP mempertahankan security review');
+
+
+-- Fixture khusus database regression sementara.
+UPDATE users
+SET failed_login_count = 5,
+    locked_until = now() + interval '15 minutes',
+    lockout_level = 2,
+    lockout_window_started_at = now(),
+    security_review_required_at = TIMESTAMPTZ '2026-01-01 00:00:00+00'
+WHERE id = '00000000-0000-0000-0000-0000000000b1';
+
+SELECT t.assert((
+    SELECT
+failed_login_count = 5
+AND lockout_level = 2
+AND locked_until > now()
+AND lockout_window_started_at IS NOT NULL
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-04: fixture reset admin memiliki lockout aktif');
+
 -- batas per jam
 DELETE FROM otp_challenges WHERE user_id='00000000-0000-0000-0000-0000000000b3';
 DO $$ BEGIN FOR i IN 1..5 LOOP
@@ -281,11 +420,37 @@ SELECT t.works('admin mereset password warga (jadi password sementara + aktivasi
 SELECT t.fails('admin tidak bisa mereset password ADMIN lain lewat fungsi ini',
   $q$SELECT fn_admin_reset_password('00000000-0000-0000-0000-0000000000a1','$argon2id$v=19$m=19456,t=2,p=1$tmp$tmp')$q$, 'tidak ditemukan');
 SELECT t.works('admin (via app) mendaftarkan warga: activated_at dipaksa NULL walau dicoba diisi',
-  $q$INSERT INTO users(email,full_name,phone,unit_id,password_hash,activated_at,created_by) VALUES('licik@complex.test','Warga Licik','6281200000077',(SELECT min(id) FROM units),'$argon2id$v=19$m=19456,t=2,p=1$z$z',now(),'00000000-0000-0000-0000-0000000000a1')$q$);
+  $q$INSERT INTO users(email,full_name,phone,unit_id,password_hash,activated_at,created_by) VALUES('licik@complex.test','Warga Licik','6281200000077',(SELECT u.id FROM units u JOIN blocks b ON b.id=u.block_id WHERE b.name='Jati 1' AND u.house_number='QA-ACT'),'$argon2id$v=19$m=19456,t=2,p=1$z$z',now(),'00000000-0000-0000-0000-0000000000a1')$q$);
 SELECT t.assert((SELECT activated_at IS NULL FROM users WHERE email='licik@complex.test'), 'aplikasi tidak bisa melompati OTP lewat INSERT akun aktif');
 RESET app.user_id;
 RESET ROLE;
 SELECT t.assert((SELECT activated_at IS NULL AND activation_expires_at > now() FROM users WHERE id='00000000-0000-0000-0000-0000000000b1'), 'setelah reset admin: budi wajib aktivasi ulang, batas 7 hari');
+
+SELECT t.assert((
+    SELECT
+failed_login_count = 0
+AND locked_until IS NULL
+AND lockout_level = 0
+AND lockout_window_started_at IS NULL
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-05: reset admin membersihkan seluruh atribut lockout');
+
+SELECT t.assert((
+    SELECT
+security_review_required_at =
+    TIMESTAMPTZ '2026-01-01 00:00:00+00'
+
+    FROM users
+    WHERE id = '00000000-0000-0000-0000-0000000000b1'
+), 'PWD-06: reset admin mempertahankan security review');
+
+-- Bersihkan fixture setelah assertion selesai.
+UPDATE users
+SET security_review_required_at = NULL
+WHERE id = '00000000-0000-0000-0000-0000000000b1';
+
 SELECT t.assert((SELECT count(*) FROM audit_logs WHERE action='PASSWORD_RESET_BY_ADMIN')=1, 'reset oleh admin tercatat di audit');
 
 

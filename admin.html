@@ -20,16 +20,26 @@
             <div class="admin-fields">
               <label>Nama lengkap<input class="form-input" name="full_name" required minlength="2" maxlength="100"></label>
               <label>Email<input class="form-input" name="email" type="email" required maxlength="254"></label>
-              <label>Telepon (opsional)<input class="form-input" name="phone" type="tel" maxlength="25"></label>
+              <label>Nomor HP (wajib)
+                <input class="form-input"
+                       name="phone"
+                       type="tel"
+                       autocomplete="tel"
+                       placeholder="08xxxxxxxxxx"
+                       maxlength="25"
+                       required
+                       aria-describedby="phoneHelp">
+                <small id="phoneHelp">Gunakan nomor HP aktif untuk verifikasi akun.</small>
+              </label>
               <label>Peran<select class="form-input" name="role"><option value="warga">Warga</option><option value="security">Satpam</option></select></label>
             </div>
             <fieldset id="adminUnit">
               <legend>Alamat warga</legend>
               <div class="admin-fields">
                 <label>Blok<select class="form-input" name="block_id" required></select></label>
-                <label>Nomor rumah<input class="form-input" name="house_number" required maxlength="10" pattern="[A-Za-z0-9\/\-]+"></label>
+                <label>Nomor rumah<input class="form-input" name="house_number" required maxlength="10" pattern="[A-Za-z0-9\/\-]+" aria-describedby="houseAvailability"><small id="houseAvailability" role="status" aria-live="polite"></small></label>
               </div>
-              <label><input name="create_unit" type="checkbox"> Tambahkan rumah ini jika belum terdaftar</label>
+
             </fieldset>
             <button class="btn btn-primary" type="submit">Buat akun</button>
           </form>
@@ -114,11 +124,11 @@
             <summary>Atur petugas dan shift</summary>
             <form id="adminGuards">
               <div class="admin-fields">
-                <label>Petugas 1<input class="form-input" name="name_1" required minlength="2" maxlength="60"></label>
-                <label>Telepon petugas 1<input class="form-input" name="phone_1" type="tel" maxlength="25"></label>
-                <label>Petugas 2<input class="form-input" name="name_2" required minlength="2" maxlength="60"></label>
-                <label>Telepon petugas 2<input class="form-input" name="phone_2" type="tel" maxlength="25"></label>
-                <label>Mulai shift (WIB)<input class="form-input" name="start" type="time" required></label>
+                <label>Petugas 1<select class="form-input" name="user_1" required></select></label>
+                <label>Telepon petugas 1<input class="form-input" id="guardPhone1" type="tel" readonly></label>
+                <label>Petugas 2<select class="form-input" name="user_2" required></select></label>
+                <label>Telepon petugas 2<input class="form-input" id="guardPhone2" type="tel" readonly></label>
+                <label>Mulai shift (WIB)<input class="form-input" id="guardStart" type="time" readonly></label>
                 <label>Durasi (jam)<input class="form-input" name="hours" type="number" min="1" max="24" required></label>
               </div>
               <button type="submit" class="btn btn-primary" disabled>Simpan jadwal petugas</button>

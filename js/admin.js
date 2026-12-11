@@ -40,9 +40,110 @@ window.addEventListener("pagehide", () => {
 });
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
 
+const houseInput = create.elements.house_number;
+const blockInput = create.elements.block_id;
+const houseFeedback = byId("houseAvailability");
+const createButton = create.querySelector('button[type="submit"]');
+
+let houseCheckRevision = 0;
+let houseCheckTimer;
+let houseReady = false;
+let creatingAccount = false;
+
+function syncCreateButton() {
+  createButton.disabled =
+    creatingAccount || (role.value === "warga" && !houseReady);
+}
+
+function houseMessage(message, state = "") {
+  houseFeedback.textContent = message;
+  houseFeedback.dataset.state = state;
+  houseInput.setAttribute(
+    "aria-invalid",
+    state === "error" ? "true" : "false"
+  );
+}
+
+function scheduleHouseCheck() {
+  clearTimeout(houseCheckTimer);
+
+  const current = ++houseCheckRevision;
+  houseReady = false;
+
+  if (role.value !== "warga") {
+    houseMessage("");
+    syncCreateButton();
+    return;
+  }
+
+  syncCreateButton();
+
+  const block = blockInput.value;
+  const number = houseInput.value.trim().toUpperCase();
+
+  if (!block || !number) {
+    houseMessage("Pilih blok dan isi nomor rumah.");
+    return;
+  }
+
+  if (!/^[A-Z0-9/-]{1,10}$/.test(number)) {
+    houseMessage("Nomor rumah tidak valid.", "error");
+    return;
+  }
+
+  houseMessage("Memeriksa ketersediaan rumah...", "checking");
+
+  houseCheckTimer = setTimeout(async () => {
+    try {
+      const query = new URLSearchParams({
+        block_id: block,
+        house_number: number
+      });
+
+      const result = await api(
+        "/admin/users/house-availability?" + query
+      );
+
+      if (current !== houseCheckRevision) return;
+
+      houseReady = result.available === true;
+
+      if (!houseReady) {
+        houseMessage(
+          "Nomor rumah ini sudah digunakan oleh akun warga lain.",
+          "error"
+        );
+      } else if (result.registered) {
+        houseMessage("Nomor rumah tersedia.", "success");
+      } else {
+        houseMessage(
+          "Rumah baru tersedia dan akan didaftarkan otomatis.",
+          "success"
+        );
+      }
+    } catch (error) {
+      if (current !== houseCheckRevision) return;
+
+      houseReady = false;
+      houseMessage(
+        "Ketersediaan rumah gagal diperiksa. Coba kembali.",
+        "error"
+      );
+
+      if (error.status === 401) goToLogin();
+    } finally {
+      if (current === houseCheckRevision) {
+        syncCreateButton();
+      }
+    }
+  }, 350);
+}
+
 function syncUnit() {
   unit.hidden = role.value !== "warga";
   unit.disabled = unit.hidden;
+  create.elements.phone.required = true;
+  scheduleHouseCheck();
 }
 
 function actionButton(label, action) {
@@ -64,6 +165,34 @@ function accountRow(account) {
     account.activated_at ? "OTP terverifikasi" : "Menunggu OTP",
     [account.block, account.house_number].filter(Boolean).join(" No. ")].filter(Boolean).join(" · ");
   info.append(name, details);
+
+  const securityInfo = document.createElement("p");
+  const level = Number(account.lockout_level);
+  const locked = account.locked_until &&
+    new Date(account.locked_until).getTime() > Date.now();
+
+  if (account.security_suspended_at) {
+    securityInfo.textContent =
+      "Suspend keamanan - pemulihan melalui Admin";
+  } else if (account.security_review_required_at) {
+    securityInfo.textContent =
+      "Security review diperlukan - Level " + level;
+  } else if (locked) {
+    securityInfo.textContent =
+      "Terkunci - Level " + level +
+      " hingga " +
+      new Date(account.locked_until).toLocaleString("id-ID");
+  } else if (account.lockout_level == null) {
+    securityInfo.textContent =
+      "Informasi keamanan belum tersedia";
+  } else if (level > 0) {
+    securityInfo.textContent =
+      "Riwayat penguncian - Level " + level;
+  } else {
+    securityInfo.textContent = "Keamanan akun: Normal";
+  }
+
+  info.append(securityInfo);
   row.append(info);
   if (account.role === "admin") return row;
 
@@ -75,6 +204,83 @@ function accountRow(account) {
   select.replaceChildren(...Object.entries(statusLabels).map(([value, label]) => new Option(label, value)));
   select.value = account.status;
   const path = "/admin/users/" + encodeURIComponent(account.id);
+
+  function securityAction(label, recovery = false) {
+    const button = actionButton(label, async () => {
+      if (recovery && !window.confirm(
+        "Apakah identitas pengguna sudah diverifikasi?"
+      )) return;
+
+      const reason = window.prompt(
+        recovery ? "Alasan pemulihan akun:" :
+                   "Alasan penangguhan akun:"
+      );
+
+      if (reason === null) return;
+
+      const cleanReason = reason.trim();
+
+      if (cleanReason.length < 10 || cleanReason.length > 500) {
+        status.textContent =
+          "Alasan harus terdiri dari 10 sampai 500 karakter.";
+        return;
+      }
+
+      if (!window.confirm(
+        recovery ? "Lanjutkan pemulihan akun?" :
+                   "Tangguhkan akun dan cabut seluruh sesi?"
+      )) return;
+
+      button.disabled = true;
+
+      try {
+        const body = { reason: cleanReason };
+
+        if (recovery) {
+          body.identity_verified = true;
+        }
+
+        const result = await api(
+          path + (recovery
+            ? "/security-recover"
+            : "/security-suspend"),
+          {
+            method: "POST",
+            body,
+            csrf: true
+          }
+        );
+
+        status.textContent = recovery
+          ? "Pemulihan akun berhasil. Aktivasi OTP diperlukan."
+          : "Akun berhasil ditangguhkan.";
+
+        if (recovery) showPassword(result);
+
+        await loadAccounts(offset);
+      } catch (error) {
+        showError(error);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    return button;
+  }
+
+  if (account.security_suspended_at) {
+    actions.append(securityAction("Pulihkan akun", true));
+    row.append(actions);
+    return row;
+  }
+
+  if (account.security_review_required_at &&
+      account.status === "aktif") {
+    actions.append(securityAction("Suspend keamanan"));
+    row.append(actions);
+    return row;
+  }
+
   const update = actionButton("Simpan status", async () => {
     if (select.value === account.status) return;
     if (!window.confirm("Ubah status akun " + account.email + "?")) return;
@@ -103,6 +309,66 @@ function accountRow(account) {
     }
   });
   actions.append(select, update, reset);
+  if (!account.security_review_required_at &&
+      !account.security_suspended_at) {
+
+    const archiveButton = actionButton(
+      "Hapus akun",
+      async () => {
+
+        const reason = window.prompt(
+          "Masukkan alasan penghapusan akun:"
+        );
+
+        if (reason === null) return;
+
+        const cleanReason = reason.trim();
+
+        if (cleanReason.length < 10 ||
+            cleanReason.length > 500) {
+          status.textContent =
+            "Alasan penghapusan harus 10 sampai 500 karakter.";
+          return;
+        }
+
+        if (!window.confirm(
+          "Hapus akun " + account.full_name +
+          "? Pengguna tidak dapat login kembali."
+        )) return;
+
+        archiveButton.disabled = true;
+
+        try {
+          await api(path + "/archive", {
+            method: "POST",
+            body: { reason: cleanReason },
+            csrf: true
+          });
+
+          status.textContent =
+            "Akun berhasil dihapus.";
+
+          scheduleHouseCheck();
+
+          await loadAccounts();
+
+          if (account.role === "security") {
+            await loadGuardSchedule();
+          }
+
+        } catch (error) {
+          showError(error);
+        } finally {
+          archiveButton.disabled = false;
+        }
+      }
+    );
+
+    archiveButton.classList.add("admin-delete-button");
+
+    actions.append(archiveButton);
+  }
+
   row.append(actions);
   return row;
 }
@@ -129,13 +395,18 @@ async function loadAccounts(position = 0) {
 }
 
 role.addEventListener("change", syncUnit);
+houseInput.addEventListener("input", scheduleHouseCheck);
+blockInput.addEventListener("change", scheduleHouseCheck);
 filter.addEventListener("change", () => loadAccounts());
 previous.addEventListener("click", () => loadAccounts(Math.max(0, offset - pageSize)));
 next.addEventListener("click", () => loadAccounts(offset + pageSize));
 create.addEventListener("submit", async event => {
   event.preventDefault();
-  const button = event.submitter;
-  button.disabled = true;
+  if (creatingAccount ||
+      (role.value === "warga" && !houseReady)) return;
+
+  creatingAccount = true;
+  syncCreateButton();
   status.textContent = "";
   try {
     const body = Object.fromEntries(new FormData(create));
@@ -146,10 +417,12 @@ create.addEventListener("submit", async event => {
     filter.value = "";
     showPassword(result);
     await loadAccounts();
+    if (body.role === "security") await loadGuardSchedule();
   } catch (error) {
     showError(error);
   } finally {
-    button.disabled = false;
+    creatingAccount = false;
+    scheduleHouseCheck();
   }
 });
 
@@ -160,6 +433,10 @@ guardForm.addEventListener("submit", async event => {
   feedback.textContent = "";
   try {
     await api("/admin/guards", { method: "PUT", csrf: true, body: Object.fromEntries(new FormData(guardForm)) });
+    for (const slot of [1, 2]) {
+      guardForm.elements["user_" + slot].value = "";
+      byId("guardPhone" + slot).value = "";
+    }
     feedback.textContent = "Jadwal petugas disimpan.";
   } catch (error) {
     showError(error, feedback);
@@ -317,12 +594,20 @@ billForm.addEventListener("submit", async event => {
 
 async function loadGuardSchedule() {
   try {
-    const { guards, shift } = await api("/security/guards");
+    const { guards, shift, candidates } = await api("/security/guards");
     for (const guard of guards) {
-      guardForm.elements["name_" + guard.slot].value = guard.name;
-      guardForm.elements["phone_" + guard.slot].value = guard.phone ?? "";
+      const select = guardForm.elements["user_" + guard.slot];
+      const phone = byId("guardPhone" + guard.slot);
+      select.replaceChildren(new Option("Pilih Satpam", ""),
+        ...candidates.map(account => new Option(account.full_name, account.id)));
+      select.value = "";
+      const syncPhone = () => {
+        phone.value = candidates.find(account => account.id === select.value)?.phone || "";
+      };
+      select.onchange = syncPhone;
+      syncPhone();
     }
-    guardForm.elements.start.value = shift.start;
+    byId("guardStart").value = shift.start;
     guardForm.elements.hours.value = shift.hours;
     guardForm.querySelector("button").disabled = false;
   } catch (error) {

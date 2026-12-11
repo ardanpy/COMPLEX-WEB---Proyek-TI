@@ -137,9 +137,16 @@ class SecurityController extends Controller
     {
         $a = $this->me($r);
         $data = Db::as($a->id, fn () => [
-            "guards" => Database::select("select slot, name, phone from security_guards order by slot"),
+            "guards" => Database::select("select slot, user_id, name, phone from v_guard_contacts order by slot"),
             "shift" => Database::selectOne("select to_char(shift_start, 'HH24:MI') as start, shift_hours as hours, configured from security_shift_config where id"),
         ]);
+        if ($a->role === 'admin') {
+            $data['candidates'] = Db::as($a->id, fn () => Database::select(
+                "select id, full_name, phone from users where role = 'security' and status = 'aktif'
+                 and phone is not null order by full_name, id"));
+        } else {
+            foreach ($data['guards'] as $guard) unset($guard->user_id);
+        }
         return response()->json($data);
     }
 
