@@ -1,0 +1,214 @@
+/* COMPLEX - HOME SIGAP V1 */
+
+#homeSigapResident[hidden],
+#homeSigapAdmin[hidden] {
+    display: none !important;
+}
+
+#homeSigapResident,
+#homeSigapAdmin {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    margin-bottom: 16px;
+}
+
+.home-sigap-emergency {
+    padding: 24px;
+    border-radius: 18px;
+    background: #a92334;
+    color: #fff;
+}
+
+.home-sigap-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.home-sigap-emergency h2 {
+    color: #fff;
+    font-size: 26px;
+    margin: 8px 0;
+}
+
+.home-sigap-emergency p {
+    color: #fff;
+    line-height: 1.6;
+}
+
+#homeSigapOpen {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin: 16px 0 10px;
+    padding: 12px 20px;
+    background: #fff;
+    color: #a92334;
+    border: 0;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#homeSigapOpen:disabled {
+    opacity: .7;
+    cursor: not-allowed;
+}
+
+.home-sigap-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 14px 0;
+}
+
+.home-sigap-links a {
+    color: #fff;
+    font-size: 13px;
+    text-decoration: underline;
+}
+
+.home-sigap-monitor {
+    padding: 22px;
+    border-radius: 16px;
+}
+
+.home-sigap-monitor.has-alerts {
+    background: #fff5f5;
+    border: 1px solid #e3b2b7;
+}
+
+.home-sigap-monitor-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.home-sigap-monitor-heading h2 {
+    font-size: 19px;
+    color: #173352;
+    margin-bottom: 6px;
+}
+
+#homeSigapAdminStatus {
+    font-size: 13px;
+    color: #64748b;
+}
+
+#homeSigapAdminList {
+    display: grid;
+    gap: 10px;
+}
+
+.home-sigap-record {
+    margin-top: 12px;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #ead4d7;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+
+.home-sigap-record strong {
+    display: block;
+    color: #173352;
+    margin-bottom: 5px;
+}
+
+.home-sigap-record p {
+    color: #a92334;
+    font-size: 13px;
+}
+
+#homeSigapDialog {
+    width: min(440px, calc(100% - 32px));
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    margin: auto;
+    padding: 26px;
+    border: 0;
+    border-radius: 18px;
+    background: #fff;
+    color: #173352;
+    box-sizing: border-box;
+}
+
+#homeSigapDialog::backdrop {
+    background: rgba(15, 23, 42, .55);
+}
+
+.home-sigap-dialog-label {
+    color: #a92334;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+#homeSigapDialog h2 {
+    margin: 12px 0;
+    font-size: 23px;
+}
+
+#homeSigapDialog p {
+    color: #64748b;
+    line-height: 1.6;
+    margin-bottom: 12px;
+}
+
+.home-sigap-dialog-actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.home-sigap-dialog-actions button {
+    min-height: 46px;
+    padding: 12px;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#homeSigapConfirm {
+    background: #a92334;
+    color: #fff;
+    border: 1px solid #a92334;
+}
+
+#homeSigapCancel {
+    background: #fff;
+    color: #173352;
+    border: 1px solid #cbd5e1;
+}
+
+#homeSigapDialog button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+/* Hindari duplikasi tombol SIGAP pada Menu Cepat Warga. */
+#homeContent:has(> #homeSigapResident:not([hidden])) #menuSigap {
+    display: none !important;
+}
+
+#homeContent:has(> #homeSigapResident:not([hidden])) .menu-cepat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 600px) {
+    .home-sigap-emergency,
+    .home-sigap-monitor,
+    #homeSigapDialog {
+        padding: 18px;
+    }
+
+    #homeContent:has(> #homeSigapResident:not([hidden])) .menu-cepat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

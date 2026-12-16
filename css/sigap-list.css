@@ -1,0 +1,313 @@
+
+/* COMPLEX - SIGAP REPORT LIST V1 */
+
+.cx-sigap-receiver #sigapFlowCard,
+.cx-sigap-receiver #sigapPanicBtn,
+.cx-sigap-receiver #sigapMainCard > .cx-receiver-heading {
+    display: none !important;
+}
+
+.cx-sigap-receiver #sigapMainCard {
+    display: block !important;
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    padding: 24px;
+    text-align: left;
+    box-sizing: border-box;
+}
+
+.cx-sigap-receiver #sigapMainCard >
+    :not(#sigapAdminList) {
+    display: none !important;
+}
+
+.cx-sigap-receiver .sigap-content
+    :has(> #sigapMainCard) {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+#sigapAdminList.cx-sigap-filter-panel {
+    display: block;
+    width: 100%;
+    margin: 0;
+    min-width: 0;
+    color: #173858;
+}
+
+.cx-sigap-list-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #dce4ed;
+}
+
+.cx-sigap-list-heading h2 {
+    font-size: 23px;
+    font-weight: 750;
+    margin: 0 0 8px;
+    color: #173858;
+}
+
+.cx-sigap-list-heading p {
+    font-size: 14px;
+    color: #64748b;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.cx-sigap-count {
+    padding: 10px 14px;
+    background: #eaf0fa;
+    color: #315780;
+    border-radius: 25px;
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.cx-sigap-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.cx-sigap-search {
+    display: flex;
+    align-items: center;
+    flex: 1 1 250px;
+    gap: 12px;
+    background: #f8fafc;
+    border: 1px solid #dce4ed;
+    border-radius: 12px;
+    min-height: 48px;
+    padding: 0 14px;
+    box-sizing: border-box;
+}
+
+.cx-sigap-search svg {
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
+    color: #64748b;
+}
+
+.cx-sigap-search input {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    background: transparent;
+    border: 0;
+    outline: none;
+    font: inherit;
+    color: #173858;
+    font-size: 14px;
+}
+
+.cx-sigap-search:focus-within {
+    outline: 2px solid #315780;
+    outline-offset: 2px;
+}
+
+.cx-sigap-refresh,
+.cx-sigap-filter,
+.cx-sigap-action {
+    border: 1px solid #dce4ed;
+    background: #fff;
+    color: #315780;
+    padding: 11px 16px;
+    min-height: 44px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.cx-sigap-refresh {
+    border-radius: 10px;
+}
+
+.cx-sigap-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.cx-sigap-filter {
+    border-radius: 25px;
+    background: #f7f9fc;
+    color: #64748b;
+}
+
+.cx-sigap-filter.is-selected {
+    background: #214e80;
+    border-color: #214e80;
+    color: #fff;
+}
+
+#sigapFilteredReports {
+    display: grid;
+}
+
+.cx-sigap-list-item {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px;
+    padding: 20px 0;
+    border-bottom: 1px solid #e0e7ef;
+}
+
+.cx-sigap-report-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    background: #edf2f9;
+    border: 1px solid #dce4ed;
+    color: #315780;
+}
+
+.cx-sigap-report-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.cx-sigap-list-item.is-active .cx-sigap-report-icon {
+    background: #fbe7e9;
+    border-color: #eed2d6;
+    color: #b42332;
+}
+
+.cx-sigap-report-info {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.cx-sigap-report-info strong {
+    color: #173858;
+    font-size: 16px;
+}
+
+.cx-sigap-meta,
+.cx-sigap-message {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.cx-sigap-report-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.cx-sigap-status {
+    padding: 8px 13px;
+    border-radius: 25px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #edf2f7;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+.cx-sigap-status[data-state="terkirim"] {
+    background: #fbe5e7;
+    color: #b42332;
+}
+
+.cx-sigap-status[data-state="diterima"] {
+    background: #fff0d9;
+    color: #8b530e;
+}
+
+.cx-sigap-status[data-state="menuju_lokasi"] {
+    background: #e5eefb;
+    color: #245a91;
+}
+
+.cx-sigap-status[data-state="selesai"] {
+    background: #e0f2e9;
+    color: #237355;
+}
+
+.cx-sigap-action {
+    border-radius: 9px;
+    background: #173858;
+    color: #fff;
+}
+
+.cx-sigap-action:disabled,
+.cx-sigap-refresh:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.cx-sigap-empty {
+    text-align: center;
+    padding: 30px 16px;
+    background: #f8fafc;
+    border: 1px dashed #dce4ed;
+    border-radius: 12px;
+    color: #64748b;
+    font-size: 14px;
+}
+
+#sigapListFeedback,
+.cx-sigap-limit {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 14px 0 0;
+}
+
+#sigapListFeedback:empty {
+    display: none;
+}
+
+@media (max-width: 650px) {
+    .cx-sigap-receiver #sigapMainCard {
+        padding: 16px;
+    }
+
+    .cx-sigap-list-heading h2 {
+        font-size: 20px;
+    }
+
+    .cx-sigap-list-item {
+        grid-template-columns: 40px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .cx-sigap-report-icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .cx-sigap-report-actions {
+        grid-column: 2;
+        align-items: flex-start;
+    }
+
+    .cx-sigap-action {
+        width: 100%;
+    }
+
+    .cx-sigap-filter {
+        padding: 9px 12px;
+        font-size: 12px;
+    }
+}

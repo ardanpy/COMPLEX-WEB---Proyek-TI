@@ -96,7 +96,7 @@ Route::middleware('session.auth:admin,warga')->group(function () {
     Route::get('/facility/requests', [DashboardController::class, 'facilities']);
     Route::post('/facility/requests', [DashboardController::class, 'createFacility']);
     Route::patch('/facility/requests/{id}', [DashboardController::class, 'updateFacility'])->whereUuid('id');
-    Route::post('/sigap', [DashboardController::class, 'createSigap']);
+    Route::post('/sigap', [DashboardController::class, 'createSigap'])->middleware('session.auth:warga');
     Route::get('/dues', [ProfileController::class, 'bills']);
     Route::get('/dues/proofs/{id}/photo', [ProfileController::class, 'proofPhoto'])->whereUuid('id');
     Route::prefix('community')->group(function () {

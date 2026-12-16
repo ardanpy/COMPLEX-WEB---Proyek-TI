@@ -16,25 +16,17 @@
     <link rel="stylesheet" href="css/keamanan.css" />
 
     <script type="module" src="js/navigation.js"></script>
-  </head>
+    <link rel="stylesheet" href="css/navigation-v2.css?v=simple-header-1" />
+</head>
 
   <body class="dashboard-body security-page">
     <aside class="sidebar" id="sidebar" aria-label="Menu utama">
-      <div class="sidebar-logo">
-        <div class="sidebar-logo-icon">
-          <img
-            class="sidebar-logo-image"
-            src="assets/complex-houselogo.png"
-            alt=""
-            width="34"
-            height="25"
-          />
-        </div>
-        <span class="sidebar-logo-text">
-          <span class="sidebar-logo-main">Comple</span
-          ><span class="sidebar-logo-accent">X</span>
+      <a class="sidebar-logo cx-shell-brand" href="beranda.html" aria-label="CompleX - halaman utama">
+        <span class="sidebar-logo-icon" aria-hidden="true">
+          <img class="sidebar-logo-image" src="assets/complex-houselogo.png" alt="" width="34" height="25" />
         </span>
-      </div>
+        <span class="sidebar-logo-text"><span class="sidebar-logo-main">Comple</span><span class="sidebar-logo-accent">X</span></span>
+      </a>
 
       <nav class="sidebar-nav" aria-label="Navigasi utama">
         <a href="beranda.html" class="sidebar-nav-item" id="nav-beranda">
@@ -295,6 +287,10 @@
                   <h2>Kontak Petugas Keamanan</h2>
                   <p>Dua petugas yang bertugas secara bergantian.</p>
                 </div>
+                <button type="button"
+                  id="openGuardSchedule"
+                  class="btn btn-primary guard-schedule-button"
+                  hidden>Atur jadwal</button>
               </div>
 
               <div class="duty-summary">
@@ -305,6 +301,69 @@
               </div>
 
               <div id="guardList"></div>
+
+              <section id="adminAttendancePanel"
+                aria-labelledby="adminAttendanceHeading" hidden>
+
+                <div class="attendance-panel-heading">
+                  <div>
+                    <h2 id="adminAttendanceHeading">
+                      Absensi Petugas Keamanan
+                    </h2>
+                    <p>Pantau kehadiran dan riwayat tugas Satpam.</p>
+                  </div>
+                </div>
+
+                <form id="adminAttendanceFilter"
+                  class="attendance-filter">
+
+                  <label class="attendance-filter-user">
+                    Petugas
+                    <select name="user_id" id="attendanceFilterUser"
+                      class="form-input">
+                      <option value="">Semua petugas</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    Dari tanggal
+                    <input type="date" name="from"
+                      class="form-input">
+                  </label>
+
+                  <label>
+                    Sampai tanggal
+                    <input type="date" name="to"
+                      class="form-input">
+                  </label>
+
+                  <div class="attendance-filter-actions">
+                    <button type="reset"
+                      class="btn btn-outline">Reset</button>
+                    <button type="submit"
+                      class="btn btn-primary">Terapkan filter</button>
+                  </div>
+                </form>
+
+                <p id="adminAttendanceStatus" role="status">
+                  Memuat riwayat absensi...
+                </p>
+
+                <div id="adminAttendanceList"></div>
+
+                <div class="attendance-pagination">
+                  <button type="button"
+                    class="btn btn-outline"
+                    id="attendancePrev" disabled>Sebelumnya</button>
+
+                  <span id="attendancePage">Halaman 1</span>
+
+                  <button type="button"
+                    class="btn btn-outline"
+                    id="attendanceNext" disabled>Berikutnya</button>
+                </div>
+              </section>
+
             </section>
 
             <section class="security-panel">
@@ -422,6 +481,68 @@
       role="status"
       aria-live="polite"
     ></div>
-    <script type="module" src="js/dashboard.js"></script>
-  </body>
+    <script type="module" src="js/dashboard.js?v=7"></script>
+
+    <dialog class="security-modal"
+      id="guardScheduleDialog"
+      aria-labelledby="guardScheduleTitle">
+
+      <p class="modal-eyebrow">OPERASIONAL KEAMANAN</p>
+      <h2 id="guardScheduleTitle">Atur Jadwal Petugas</h2>
+      <p class="dialog-description">
+        Pilih akun Satpam untuk setiap jadwal penjagaan.
+      </p>
+
+      <form class="security-form" id="guardScheduleForm">
+
+        <div class="guard-editor-grid">
+          <label>
+            Petugas 1
+            <select name="user_1" class="form-input" required></select>
+          </label>
+
+          <label>
+            Nomor telepon
+            <input id="schedulePhone1" class="form-input"
+              type="tel" readonly>
+          </label>
+
+          <label>
+            Petugas 2
+            <select name="user_2" class="form-input" required></select>
+          </label>
+
+          <label>
+            Nomor telepon
+            <input id="schedulePhone2" class="form-input"
+              type="tel" readonly>
+          </label>
+
+          <label>
+            Mulai shift (WIB)
+            <input id="scheduleStart" class="form-input"
+              type="time" readonly>
+          </label>
+
+          <label>
+            Durasi shift (jam)
+            <input name="hours" class="form-input"
+              type="number" min="1" max="24" required>
+          </label>
+        </div>
+
+        <p id="guardScheduleFeedback" role="status"></p>
+
+        <div class="guard-editor-actions">
+          <button type="button" class="btn btn-outline"
+            id="cancelGuardSchedule">Batal</button>
+
+          <button type="submit" class="btn btn-primary"
+            id="saveGuardSchedule" disabled>Simpan jadwal</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="js/navigation-v2.js?v=remove-settings-2"></script>
+</body>
 </html>

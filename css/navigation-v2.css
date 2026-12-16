@@ -1,0 +1,1350 @@
+
+/* COMPLEX NAVIGATION V2 */
+
+.cx-shell-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+}
+
+.cx-shell-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid #d7e0eb;
+    border-radius: 10px;
+    background: #fff;
+    color: #173858;
+    cursor: pointer;
+    font: inherit;
+}
+
+.cx-shell-toggle svg {
+    width: 22px;
+    height: 22px;
+}
+
+.cx-shell-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #173858;
+    font-size: 18px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.cx-shell-brand img {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+}
+
+.cx-shell.cx-logo-original:not(.cx-shell-collapsed) .cx-shell-brand {
+    display: none;
+}
+
+.cx-shell-backdrop,
+.cx-shell-bottom,
+.cx-drawer-close {
+    display: none;
+}
+
+.cx-shell.cx-shell-collapsed .cx-shell-sidebar {
+    display: none !important;
+}
+
+.cx-shell.cx-shell-collapsed .cx-shell-frame {
+    display: block !important;
+}
+
+.cx-shell.cx-shell-collapsed .cx-shell-content {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    grid-column: 1 / -1 !important;
+}
+
+.cx-shell :is(
+    .cx-shell-toggle,
+    .cx-shell-brand,
+    .cx-shell-bottom a
+):focus-visible {
+    outline: 3px solid #4376ae;
+    outline-offset: 3px;
+}
+
+/* BERANDA WARGA */
+
+#homeContent.cx-resident-home:not([hidden]) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px;
+}
+
+#homeContent.cx-resident-home > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+#homeContent.cx-resident-home .cx-home-quick {
+    display: none !important;
+}
+
+#homeContent.cx-resident-home .row-cards {
+    margin: 0;
+}
+
+/* SIGAP COMPACT */
+
+#homeSigapResident:not([hidden]) {
+    background: #fff;
+    color: #173858;
+    border: 1px solid #e6c8cd;
+    border-left: 4px solid #a92334;
+    padding: 18px 20px;
+    margin: 0;
+    border-radius: 14px;
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr) minmax(180px, 240px);
+    gap: 6px 20px;
+    align-items: center;
+}
+
+#homeSigapResident .home-sigap-eyebrow {
+    color: #a92334;
+    letter-spacing: .7px;
+}
+
+#homeSigapResident h2 {
+    color: #a92334;
+    font-size: 23px;
+    margin: 0;
+}
+
+#homeSigapResident p {
+    color: #475569;
+    margin: 0;
+    line-height: 1.5;
+}
+
+#homeSigapResident > :is(
+    .home-sigap-eyebrow, h2, p, small
+) {
+    grid-column: 1;
+}
+
+#homeSigapResident #homeSigapOpen {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: center;
+    margin: 0;
+    background: #a92334;
+    color: white;
+    min-height: 46px;
+}
+
+#homeSigapResident #homeSigapOpen:disabled {
+    background: #e8edf3;
+    color: #475569;
+    opacity: 1;
+}
+
+#homeSigapResident :is(
+    #homeSigapState, #homeSigapFeedback
+):empty {
+    display: none;
+}
+
+#homeSigapResident .home-sigap-links {
+    grid-column: 1 / -1;
+    margin: 6px 0 0;
+    gap: 16px;
+}
+
+#homeSigapResident .home-sigap-links a {
+    color: #244f7c;
+    font-size: 14px;
+}
+
+#homeSigapResident small {
+    color: #64748b;
+    font-size: 12px;
+}
+
+
+
+#homeSigapResident.cx-sigap-active #homeSigapState {
+    color: #a92334;
+    font-weight: 700;
+}
+
+#homeSigapResident.cx-sigap-active .home-sigap-links a:first-child {
+    background: #a92334;
+    color: #fff;
+    border-radius: 9px;
+    padding: 11px 14px;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+/* MOBILE NAVIGATION */
+
+@media (max-width: 900px) {
+    .cx-shell .cx-shell-frame {
+        display: block !important;
+    }
+
+    .cx-shell .cx-shell-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        grid-column: 1 / -1 !important;
+    }
+
+    .cx-shell .cx-shell-sidebar {
+        display: flex !important;
+        position: fixed !important;
+        inset: 0 auto 0 0 !important;
+        width: min(310px, 88vw) !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        overflow: auto !important;
+        z-index: 1201 !important;
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 12px !important;
+        box-sizing: border-box !important;
+        transform: translateX(-105%);
+        visibility: hidden;
+    }
+
+    .cx-shell.cx-drawer-open .cx-shell-sidebar {
+        transform: none;
+        visibility: visible;
+    }
+
+    .cx-shell .cx-shell-sidebar > * {
+        flex-shrink: 0;
+        max-width: 100%;
+    }
+
+    .cx-shell .cx-nav-stack,
+    .cx-shell .cx-nav-stack > ul {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        flex-wrap: nowrap !important;
+        gap: 5px !important;
+    }
+
+    .cx-shell .cx-nav-stack a,
+    .cx-shell .cx-nav-stack button {
+        white-space: normal;
+        min-height: 44px;
+    }
+
+    .cx-shell .cx-shell-sidebar #nav-logout {
+        min-height: 44px;
+    }
+
+    .cx-shell .cx-drawer-close {
+        display: inline-flex;
+        align-self: flex-end;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 1px solid #d7e0eb;
+        border-radius: 10px;
+        background: #fff;
+        color: #173858;
+        cursor: pointer;
+        font: inherit;
+    }
+
+    .cx-shell .cx-shell-sidebar > .cx-logout-group {
+        margin-top: auto !important;
+    }
+
+    .cx-shell.cx-drawer-open .cx-shell-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1200;
+        border: 0;
+        background: rgba(15, 23, 42, .45);
+    }
+
+    .cx-shell .cx-shell-brand {
+        display: inline-flex !important;
+    }
+
+    .cx-shell .cx-shell-top {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 8px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .cx-shell .cx-shell-top > * {
+        min-width: 0;
+    }
+
+    .cx-shell .cx-shell-search {
+        order: 10;
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        max-width: none !important;
+    }
+
+    .cx-shell .cx-shell-bottom {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 900;
+        display: flex;
+        justify-content: space-around;
+        align-items: stretch;
+        background: #fff;
+        border-top: 1px solid #dce4ef;
+        padding: 6px 4px calc(
+            6px + env(safe-area-inset-bottom, 0px)
+        );
+        box-shadow: 0 -4px 16px #1738580b;
+    }
+
+    .cx-shell .cx-shell-bottom a {
+        display: flex;
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 48px;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 11px;
+        color: #53657a;
+        text-decoration: none;
+    }
+
+    .cx-shell .cx-shell-bottom a svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .cx-shell .cx-shell-bottom a[aria-current=page] {
+        color: #173858;
+        font-weight: 700;
+    }
+
+    .cx-shell .cx-shell-bottom a.cx-emergency-link {
+        color: #a92334;
+        font-weight: 700;
+    }
+
+
+}
+
+@media (max-width: 600px) {
+    #homeSigapResident:not([hidden]) {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 16px;
+        gap: 8px;
+    }
+
+    #homeSigapResident #homeSigapOpen {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    #homeContent.cx-resident-home .row-cards {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #homeContent.cx-resident-home .row-cards > * {
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cx-shell-sidebar {
+        transition: none !important;
+    }
+}
+
+
+/* COMPLEX NAVIGATION V3 */
+
+/* Satu identitas visual */
+
+.cx-shell .cx-legacy-brand {
+    display: none !important;
+}
+
+.cx-shell .cx-shell-brand {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 10px;
+    color: #10315a;
+    text-decoration: none;
+    font-size: 21px;
+    font-weight: 800;
+    min-height: 48px;
+}
+
+.cx-shell .cx-shell-brand img {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.cx-shell-sidebar > .cx-shell-brand {
+    padding: 16px 12px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+    box-sizing: border-box;
+}
+
+/* Hapus breadcrumb dan tombol kembali lama */
+
+.cx-shell .cx-remove-breadcrumb,
+.cx-shell .breadcrumb,
+.cx-shell .breadcrumbs,
+.cx-shell .page-breadcrumb,
+.cx-shell [aria-label="Breadcrumb"] {
+    display: none !important;
+}
+
+/* SIGAP warga diakses melalui Beranda */
+
+.cx-role-warga .cx-resident-sigap-nav {
+    display: none !important;
+}
+
+/* Halaman SIGAP lama untuk pemantauan */
+
+.cx-role-warga #sigapPanicBtn {
+    display: none !important;
+}
+
+/* Hilangkan Menu Cepat dari Beranda warga */
+
+#homeContent.cx-resident-home .cx-home-quick {
+    display: none !important;
+}
+
+/* Panel darurat ringkas */
+
+#homeSigapResident:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 144px;
+    align-items: center;
+    gap: 8px 22px;
+    padding: 22px;
+    background: #fff;
+    border: 1px solid #e8d5d8;
+    border-left: 4px solid #b91923;
+    border-radius: 16px;
+}
+
+#homeSigapResident h2 {
+    color: #173858;
+    font-size: 22px;
+    line-height: 1.3;
+}
+
+#homeSigapResident .home-sigap-eyebrow {
+    color: #a92334;
+}
+
+#homeSigapResident #homeSigapOpen {
+    grid-column: 2;
+    grid-row: 1 / 5;
+    justify-self: center;
+    align-self: center;
+
+    width: 116px;
+    height: 116px;
+    min-height: 116px;
+    padding: 10px;
+
+    border: 4px solid white;
+    border-radius: 50%;
+    outline: 3px solid #b91923;
+    background: #b91923;
+    box-shadow: 0 0 0 9px #f9dfe2;
+
+    color: #fff;
+    font-size: 23px;
+    font-weight: 800;
+    line-height: 1.1;
+    cursor: pointer;
+}
+
+#homeSigapResident #homeSigapOpen:not(:disabled):hover {
+    background: #991721;
+}
+
+#homeSigapResident #homeSigapOpen:focus-visible {
+    outline: 3px solid #173858;
+    outline-offset: 5px;
+}
+
+#homeSigapResident #homeSigapOpen:disabled {
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 12px;
+    outline-color: #94a3b8;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+/* Saat alarm aktif, fokus pada status bantuan */
+
+
+
+
+
+#homeSigapResident .home-sigap-links {
+    margin-top: 8px;
+}
+
+/* Mobile tetap sederhana */
+
+@media (max-width: 600px) {
+
+    .cx-shell .cx-shell-brand {
+        font-size: 17px;
+    }
+
+    .cx-shell .cx-shell-brand img {
+        width: 34px;
+        height: 34px;
+    }
+
+    #homeSigapResident:not([hidden]) {
+        grid-template-columns: minmax(0, 1fr) 108px;
+        padding: 16px;
+        gap: 8px 14px;
+    }
+
+    #homeSigapResident h2 {
+        font-size: 18px;
+    }
+
+    #homeSigapResident #homeSigapOpen {
+        width: 90px;
+        height: 90px;
+        min-height: 90px;
+        font-size: 19px;
+        box-shadow: 0 0 0 5px #f9dfe2;
+    }
+
+    #homeSigapResident #homeSigapOpen:disabled {
+        font-size: 10px;
+    }
+
+
+}
+
+@media (max-width: 350px) {
+
+    #homeSigapResident:not([hidden]) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #homeSigapResident #homeSigapOpen {
+        grid-column: 1;
+        grid-row: auto;
+        margin: 12px 0;
+    }
+}
+
+
+/* COMPLEX NAVIGATION V4 */
+
+/* Logo tunggal menggunakan aset asli. */
+
+.cx-shell .sidebar-logo.cx-shell-brand {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    flex-direction: row !important;
+    text-decoration: none !important;
+    white-space: nowrap;
+    width: auto !important;
+    min-width: 0;
+}
+
+.cx-shell .cx-shell-brand .sidebar-logo-icon {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #10315a;
+}
+
+.cx-shell .cx-shell-brand .sidebar-logo-image {
+    display: block !important;
+    width: 34px !important;
+    height: 25px !important;
+    object-fit: contain;
+}
+
+.cx-shell .cx-shell-brand .sidebar-logo-text {
+    display: inline-flex !important;
+    align-items: baseline;
+    font-size: 21px;
+    font-weight: 800;
+}
+
+.cx-shell-controls > .cx-shell-brand {
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+}
+
+/* Breadcrumb tidak ditampilkan pada seluruh
+   halaman, termasuk sebelum JavaScript dimuat. */
+
+.dashboard-body .breadcrumb,
+.dashboard-body .breadcrumbs,
+.dashboard-body .page-breadcrumb,
+.dashboard-body .sigap-breadcrumb-row,
+.dashboard-body [aria-label="Breadcrumb"],
+.dashboard-body [aria-label="Lokasi halaman"],
+#sigapBody #btnBack {
+    display: none !important;
+}
+
+/* SIGAP warga cukup diakses dari Beranda. */
+
+.cx-role-warga .cx-resident-sigap-nav {
+    display: none !important;
+}
+
+.cx-role-warga #sigapPanicBtn {
+    display: none !important;
+}
+
+/* Tombol bulat tetap terlihat saat alarm aktif. */
+
+#homeSigapResident.cx-sigap-active #homeSigapOpen {
+    display: block !important;
+}
+
+#homeSigapResident #homeSigapOpen:disabled {
+    background: #64748b;
+    color: #ffffff;
+    font-size: 20px;
+    outline-color: #94a3b8;
+    box-shadow: 0 0 0 5px #e2e8f0;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+
+    .cx-shell .cx-shell-brand .sidebar-logo-text {
+        font-size: 17px;
+    }
+
+    .cx-shell .cx-shell-brand .sidebar-logo-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+    }
+
+    .cx-shell .cx-shell-brand .sidebar-logo-image {
+        width: 27px !important;
+        height: 21px !important;
+    }
+
+    #homeSigapResident #homeSigapOpen:disabled {
+        font-size: 17px;
+    }
+}
+
+
+/* COMPLEX STAFF POLISH FIX */
+
+/* Desktop tanpa hamburger. */
+
+@media (min-width: 901px) {
+    .cx-shell .cx-shell-toggle {
+        display: none !important;
+    }
+
+    .cx-shell .cx-shell-controls:not(:has(.cx-shell-brand)) {
+        display: none !important;
+    }
+}
+
+/* Mobile tetap memiliki akses seluruh menu. */
+
+@media (max-width: 900px) {
+    .cx-shell .cx-shell-toggle {
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: 700;
+    }
+}
+
+/* Banner sambutan semua role. */
+
+#homeContent.cx-resident-home #cardProfil,
+#staffDashboard .cx-staff-hero {
+    position: relative;
+    background:
+        url("../assets/dashboard-houses.svg")
+        right bottom / auto 110% no-repeat,
+        linear-gradient(
+            110deg,
+            #102f59,
+            #1e609a 65%,
+            #438fc9
+        ) !important;
+
+    color: #ffffff !important;
+    border: 1px solid #285d94 !important;
+    border-radius: 15px;
+    min-height: 150px;
+    overflow: hidden;
+}
+
+#homeContent.cx-resident-home #cardProfil {
+    padding: 24px;
+}
+
+#homeContent.cx-resident-home #cardProfil::before,
+#homeContent.cx-resident-home #cardProfil::after {
+    display: none !important;
+}
+
+#homeContent.cx-resident-home #cardProfil .profil-info {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+}
+
+#homeContent.cx-resident-home #profilNama {
+    color: #ffffff !important;
+    font-size: clamp(22px, 3vw, 30px);
+}
+
+#homeContent.cx-resident-home #cardProfil .badge {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #173858 !important;
+}
+
+#staffDashboard .cx-staff-hero h1 {
+    color: #ffffff;
+}
+
+#staffDashboard .cx-staff-hero p {
+    color: #e8f2ff;
+}
+
+/* Admin dan Satpam hanya memantau SIGAP. */
+
+.cx-role-admin #sigapPanicBtn,
+.cx-role-security #sigapPanicBtn,
+.cx-sigap-receiver #sigapPanicBtn,
+.cx-sigap-receiver #sigapFlowCard {
+    display: none !important;
+}
+
+.cx-sigap-receiver #sigapMainCard >
+    :not(#sigapAdminList):not(.cx-receiver-heading) {
+    display: none !important;
+}
+
+.cx-sigap-receiver #sigapMainCard {
+    grid-column: 1 / -1;
+    width: 100%;
+    text-align: left;
+    padding: 24px;
+}
+
+.cx-receiver-heading {
+    color: #173858;
+    font-size: 22px;
+    margin-bottom: 18px;
+}
+
+.cx-sigap-receiver #sigapAdminList {
+    width: 100%;
+}
+
+.cx-sigap-receiver #sigapAdminList .sigap-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+    text-align: left;
+}
+
+/* Penyesuaian layar HP. */
+
+@media (max-width: 600px) {
+    #homeContent.cx-resident-home #cardProfil,
+    #staffDashboard .cx-staff-hero {
+        background-size: auto 75%, cover !important;
+        padding: 20px;
+        min-height: 130px;
+    }
+
+    #homeContent.cx-resident-home #profilNama {
+        font-size: 21px;
+    }
+
+    .cx-sigap-receiver #sigapMainCard {
+        padding: 16px;
+    }
+}
+
+
+/* COMPLEX SIDEBAR ONLY */
+
+/* Tidak menggunakan navigasi bawah. */
+.cx-shell .cx-shell-bottom {
+    display: none !important;
+}
+
+/* Sidebar tetap menjadi navigasi utama. */
+.cx-shell .cx-shell-controls {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Tombol buka dan tutup sidebar. */
+.cx-shell .cx-shell-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+@media (max-width: 900px) {
+    .cx-shell main {
+        padding-bottom: calc(
+            24px + env(safe-area-inset-bottom, 0px)
+        ) !important;
+    }
+}
+
+
+/* COMPLEX MOBILE HEADER FIX */
+
+/* Tombol navigasi */
+
+.cx-shell .cx-shell-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 !important;
+    border-radius: 10px;
+}
+
+.cx-shell .cx-shell-toggle svg,
+.cx-shell .cx-drawer-close svg {
+    display: block;
+    width: 23px;
+    height: 23px;
+}
+
+/* Navbar bawah tetap dinonaktifkan */
+
+.cx-shell .cx-shell-bottom {
+    display: none !important;
+}
+
+@media (max-width: 900px) {
+
+    /* Header mengikuti alur dokumen.
+       Tidak lagi menimpa konten halaman. */
+
+    .cx-shell .cx-shell-content {
+        display: block !important;
+        min-width: 0;
+        padding-top: 0 !important;
+    }
+
+    .cx-shell .cx-shell-top {
+        position: relative !important;
+        inset: auto !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+
+        padding: 12px 14px !important;
+        margin: 0 !important;
+        gap: 10px !important;
+
+        box-sizing: border-box !important;
+        background: #f8fafc;
+        border-bottom: 1px solid #e0e7ef;
+        overflow: visible !important;
+    }
+
+    /* Konten dimulai setelah header */
+
+    .cx-shell .cx-shell-content > main,
+    .cx-shell .dashboard-content {
+        margin-top: 0 !important;
+        padding-top: 16px !important;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    /* Logo dan hamburger */
+
+    .cx-shell .cx-shell-controls {
+        display: flex !important;
+        align-items: center;
+        flex: 0 1 auto;
+        gap: 8px;
+        max-width: 100%;
+        order: 0;
+    }
+
+    .cx-shell .cx-shell-controls .cx-shell-brand {
+        gap: 7px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+    }
+
+    .cx-shell .cx-shell-controls
+        .sidebar-logo-icon {
+        width: 34px !important;
+        height: 34px !important;
+        flex-shrink: 0;
+    }
+
+    .cx-shell .cx-shell-controls
+        .sidebar-logo-text {
+        font-size: 17px !important;
+    }
+
+    /* Kelompok ikon pesan, notifikasi,
+       pengaturan dan profil. */
+
+    .cx-shell .cx-shell-top .cx-shell-tools:not([hidden]) {
+        position: relative !important;
+        inset: auto !important;
+
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        flex-wrap: wrap;
+
+        flex: 0 1 auto;
+        order: 1;
+
+        width: auto !important;
+        height: auto !important;
+        max-width: 100%;
+        min-width: 0;
+
+        gap: 6px !important;
+        margin: 0 0 0 auto !important;
+    }
+
+    .cx-shell .cx-shell-top #topbarUsername {
+        display: none !important;
+    }
+
+    /* Pencarian berada pada baris tersendiri */
+
+    .cx-shell .cx-shell-top .cx-shell-search {
+        position: relative !important;
+        inset: auto !important;
+
+        order: 10 !important;
+        flex: 1 1 100% !important;
+
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        height: auto !important;
+
+        margin: 0 !important;
+        transform: none !important;
+        box-sizing: border-box !important;
+    }
+
+    .cx-shell .cx-shell-search input {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+        font-size: 16px;
+    }
+
+    /* Sidebar mobile */
+
+    .cx-shell .cx-shell-sidebar {
+        width: min(310px, 86vw) !important;
+        padding: 12px !important;
+    }
+
+    /* Logo dan tombol silang satu baris */
+
+    .cx-shell .cx-shell-sidebar > .cx-shell-brand {
+        position: relative;
+        padding: 12px 48px 12px 8px !important;
+        margin: 0 0 12px !important;
+        min-height: 64px;
+        width: 100% !important;
+        box-sizing: border-box;
+    }
+
+    .cx-shell .cx-drawer-close {
+        display: inline-flex !important;
+        position: absolute !important;
+        top: 22px;
+        right: 16px;
+
+        width: 40px;
+        height: 44px;
+
+        align-items: center;
+        justify-content: center;
+
+        padding: 0 !important;
+        margin: 0 !important;
+
+        background: transparent;
+        border: 0;
+        border-radius: 10px;
+        z-index: 2;
+    }
+
+    .cx-shell .cx-drawer-close:hover {
+        background: #edf2f8;
+    }
+
+    .cx-shell .cx-nav-stack {
+        gap: 4px !important;
+        margin-top: 4px !important;
+    }
+
+    .cx-shell .cx-nav-stack a {
+        min-height: 44px;
+    }
+
+    .cx-shell main {
+        padding-bottom: calc(
+            24px + env(safe-area-inset-bottom, 0px)
+        ) !important;
+    }
+}
+
+/* Layar HP yang lebih kecil */
+
+@media (max-width: 400px) {
+
+    .cx-shell .cx-shell-top {
+        padding: 10px 12px !important;
+        gap: 8px !important;
+    }
+
+    .cx-shell .cx-shell-controls {
+        gap: 6px;
+    }
+
+    .cx-shell .cx-shell-top .cx-shell-tools {
+        gap: 4px !important;
+    }
+
+    .cx-shell .cx-shell-controls
+        .sidebar-logo-text {
+        font-size: 16px !important;
+    }
+}
+
+
+/* COMPLEX MOBILE WIDTH FIX */
+
+@media (max-width: 900px) {
+
+    /* Pastikan wrapper mengikuti lebar layar. */
+
+    html:has(body.cx-shell),
+    body.cx-shell {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box;
+    }
+
+    body.cx-shell.cx-shell-frame,
+    .cx-shell .cx-shell-frame,
+    .cx-shell .cx-shell-content {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+
+        margin-inline: 0 !important;
+        padding-inline: 0 !important;
+
+        left: auto !important;
+        right: auto !important;
+
+        box-sizing: border-box !important;
+    }
+
+    /* Header tidak boleh melebihi viewport. */
+
+    .cx-shell .cx-shell-top {
+        position: relative !important;
+        inset: auto !important;
+
+        display: flex !important;
+        flex-wrap: wrap !important;
+
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+
+        margin: 0 !important;
+        padding: 12px !important;
+
+        gap: 10px !important;
+        box-sizing: border-box !important;
+        transform: none !important;
+    }
+
+    .cx-shell .cx-shell-controls {
+        max-width: 100%;
+        min-width: 0;
+        flex-shrink: 1;
+    }
+
+    .cx-shell .cx-shell-brand {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .cx-shell .cx-shell-top .cx-shell-tools {
+        max-width: 100% !important;
+        min-width: 0 !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+
+    /* Pencarian menggunakan lebar yang tersedia. */
+
+    .cx-shell .cx-shell-top .cx-shell-search {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+
+        flex: 1 1 100% !important;
+        margin: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    .cx-shell .cx-shell-search input {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    /* Konten memiliki jarak kiri dan kanan seimbang. */
+
+    .cx-shell main.dashboard-content,
+    .cx-shell .cx-shell-content > main {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+
+        margin: 0 !important;
+
+        padding: 16px 14px 24px !important;
+
+        box-sizing: border-box !important;
+        transform: none !important;
+    }
+
+    .cx-shell main > * {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Mencegah card dan grid melampaui layar. */
+
+    .cx-shell main :is(
+        section,
+        article,
+        .card,
+        .row-cards,
+        form,
+        fieldset
+    ) {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .cx-shell main :is(
+        input,
+        select,
+        textarea,
+        img,
+        video,
+        iframe
+    ) {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .cx-shell main :is(
+        h1, h2, h3, p, label
+    ) {
+        overflow-wrap: anywhere;
+    }
+
+    /* Grid ringkasan profil dan beranda. */
+
+    .cx-shell main .row-cards {
+        grid-template-columns:
+            minmax(0, 1fr) !important;
+    }
+
+    /* Navbar bawah tetap tidak digunakan. */
+
+    .cx-shell .cx-shell-bottom {
+        display: none !important;
+    }
+}
+
+/* Layar HP berukuran kecil. */
+
+@media (max-width: 440px) {
+
+    .cx-shell .cx-shell-top .cx-shell-controls {
+        flex: 1 1 100% !important;
+    }
+
+    .cx-shell .cx-shell-top .cx-shell-tools {
+        justify-content: flex-end !important;
+        flex: 1 1 100% !important;
+        margin: 0 !important;
+    }
+
+    .cx-shell .cx-shell-brand
+        .sidebar-logo-text {
+        font-size: 17px !important;
+    }
+
+    .cx-shell main.dashboard-content,
+    .cx-shell .cx-shell-content > main {
+        padding-inline: 12px !important;
+    }
+}
+
+
+/* COMPLEX SIMPLE HEADER */
+
+/* Hilangkan Pesan dari navigasi. */
+.cx-shell a[href="pesan.html"],
+.cx-shell a[href="./pesan.html"],
+.cx-shell a[href^="pesan.html?"],
+.cx-shell a[href^="pesan.html#"],
+.cx-shell a[href$="/pesan.html"],
+.cx-shell #nav-pesan,
+.cx-shell .cx-header-removed {
+    display: none !important;
+}
+
+/* Ikon pengaturan yang menduplikasi profil. */
+.cx-shell .cx-shell-top
+    :is(a, button)[aria-label="Pengaturan" i],
+.cx-shell .cx-shell-top
+    :is(a, button)[title="Pengaturan" i],
+.cx-shell .cx-shell-top
+    :is(a, button)[aria-label="Settings" i],
+.cx-shell .cx-shell-top
+    :is(a, button)[title="Settings" i] {
+    display: none !important;
+}
+
+/* Navbar bawah tetap tidak digunakan. */
+.cx-shell .cx-shell-bottom {
+    display: none !important;
+}
+
+/* Header HP menjadi lebih ringkas. */
+@media (max-width: 900px) {
+
+    .cx-shell .cx-shell-top .cx-shell-controls {
+        flex: 0 1 auto !important;
+        min-width: 0;
+        gap: 6px !important;
+    }
+
+    .cx-shell .cx-shell-top .cx-shell-tools {
+        flex: 0 0 auto !important;
+        margin-left: auto !important;
+        justify-content: flex-end !important;
+        gap: 6px !important;
+    }
+
+    .cx-shell .cx-shell-top {
+        gap: 8px !important;
+        flex-wrap: wrap !important;
+        height: auto !important;
+    }
+
+    .cx-shell .cx-shell-search {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+    }
+}

@@ -18,36 +18,19 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/style.css" />
-  </head>
+    <link rel="stylesheet" href="css/navigation-v2.css?v=simple-header-1" />
+    <link rel="stylesheet" href="css/sigap-list.css?v=1" />
+</head>
 
   <body class="dashboard-body" id="sigapBody">
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar" aria-label="Menu utama">
-      <div class="sidebar-logo">
-        <div class="sidebar-logo-icon">
-          <svg
-            width="36"
-            height="36"
-            viewBox="0 0 36 36"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect width="36" height="36" rx="9" fill="#0B2A5B"></rect>
-            <text
-              x="18"
-              y="25"
-              font-family="Inter,Arial,sans-serif"
-              font-size="16"
-              font-weight="900"
-              fill="#FFF"
-              text-anchor="middle"
-            >
-              C
-            </text>
-          </svg>
-        </div>
-        <span class="sidebar-logo-text">COMPLEX</span>
-      </div>
+      <a class="sidebar-logo cx-shell-brand" href="beranda.html" aria-label="CompleX - halaman utama">
+        <span class="sidebar-logo-icon" aria-hidden="true">
+          <img class="sidebar-logo-image" src="assets/complex-houselogo.png" alt="" width="34" height="25" />
+        </span>
+        <span class="sidebar-logo-text"><span class="sidebar-logo-main">Comple</span><span class="sidebar-logo-accent">X</span></span>
+      </a>
 
       <nav class="sidebar-nav" id="sigapNavigation" aria-label="Navigasi utama">
         <a href="beranda.html" class="sidebar-nav-item" id="nav-beranda">
@@ -531,6 +514,7 @@
     <script type="module" src="js/navigation.js"></script>
 
 
-    <script type="module" src="js/dashboard.js"></script>
-  </body>
+    <script type="module" src="js/dashboard.js?v=sigap-filter-1"></script>
+    <script type="module" src="js/navigation-v2.js?v=remove-settings-2"></script>
+</body>
 </html>

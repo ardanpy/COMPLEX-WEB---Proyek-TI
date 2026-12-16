@@ -244,10 +244,39 @@ class DashboardController extends Controller
 
     public function sigap(Request $request): array
     {
-        $scope = $request->validate(['scope' => 'nullable|in:mine,open']);
-        $mine = ($scope['scope'] ?? 'mine') === 'mine';
-        $condition = $mine ? 's.user_id = app_uid()' : "s.status in ('terkirim', 'diterima', 'menuju_lokasi')";
-        return ['alerts' => $this->asUser($request, fn () => Database::select(self::SIGAP." where $condition order by s.created_at desc limit 50"))];
+        $data = $request->validate([
+            'scope' => 'nullable|in:mine,open,history',
+        ]);
+
+        $scope = $data['scope'] ?? 'mine';
+
+        if ($scope === 'history') {
+            abort_unless(
+                in_array(
+                    $request->attributes->get('auth')->role,
+                    ['admin', 'security'],
+                    true
+                ),
+                403,
+                'Tidak punya akses.'
+            );
+        }
+
+        $condition = match ($scope) {
+            'mine' => 's.user_id = app_uid()',
+            'open' => "s.status in ('terkirim', 'diterima', 'menuju_lokasi')",
+            'history' => "s.status in ('selesai', 'dibatalkan')",
+        };
+
+        return [
+            'alerts' => $this->asUser(
+                $request,
+                fn () => Database::select(
+                    self::SIGAP .
+                    " where $condition order by s.created_at desc limit 50"
+                )
+            ),
+        ];
     }
 
     public function createSigap(Request $request): JsonResponse

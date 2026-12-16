@@ -6,7 +6,8 @@
     <title>COMPLEX — Pesan</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/pesan.css">
-  </head>
+    <link rel="stylesheet" href="css/navigation-v2.css?v=simple-header-1" />
+</head>
   <body class="dashboard-body">
     <aside
       class="sidebar"
@@ -14,22 +15,12 @@
       role="navigation"
       aria-label="Menu utama"
     >
-      <div class="sidebar-logo">
-        <div class="sidebar-logo-icon" aria-hidden="true">
-          <img
-            class="sidebar-logo-image"
-            src="assets/complex-houselogo.png"
-            alt=""
-            width="34"
-            height="25"
-          />
-        </div>
-
-        <span class="sidebar-logo-text"
-          ><span class="sidebar-logo-main">Comple</span
-          ><span class="sidebar-logo-accent">X</span></span
-        >
-      </div>
+      <a class="sidebar-logo cx-shell-brand" href="beranda.html" aria-label="CompleX - halaman utama">
+        <span class="sidebar-logo-icon" aria-hidden="true">
+          <img class="sidebar-logo-image" src="assets/complex-houselogo.png" alt="" width="34" height="25" />
+        </span>
+        <span class="sidebar-logo-text"><span class="sidebar-logo-main">Comple</span><span class="sidebar-logo-accent">X</span></span>
+      </a>
 
       <nav class="sidebar-nav">
         <a href="beranda.html" class="sidebar-nav-item" id="nav-beranda">
@@ -416,6 +407,7 @@
       </main>
     </div>
     <script type="module" src="js/navigation.js"></script>
-    <script type="module" src="js/dashboard.js"></script>
-  </body>
+    <script type="module" src="js/dashboard.js?v=7"></script>
+    <script type="module" src="js/navigation-v2.js?v=remove-settings-2"></script>
+</body>
 </html>

@@ -609,3 +609,281 @@
     min-width: 0;
   }
 }
+
+/* ADMIN GUARD SCHEDULE V1 */
+
+#openGuardSchedule[hidden] {
+  display: none !important;
+}
+
+.guard-schedule-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  align-self: flex-start;
+  min-height: 42px;
+  font-size: 13px;
+}
+
+#guardScheduleDialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+#guardScheduleDialog .guard-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+#guardScheduleDialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-weight: 500;
+  font-size: 13px;
+  min-width: 0;
+}
+
+#guardScheduleDialog .form-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#guardScheduleDialog input[readonly] {
+  opacity: .8;
+  cursor: default;
+}
+
+#guardScheduleDialog .guard-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+#guardScheduleFeedback {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#guardScheduleFeedback:empty {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  #guardScheduleDialog .guard-editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  #guardScheduleDialog .guard-editor-actions > button {
+    flex: 1;
+  }
+
+  .guard-schedule-button {
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+}
+
+/* ADMIN ATTENDANCE V1 */
+
+#adminAttendancePanel[hidden] {
+  display: none !important;
+}
+
+#adminAttendancePanel {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid #dce4ee;
+  min-width: 0;
+}
+
+#adminAttendancePanel .attendance-panel-heading {
+  margin-bottom: 18px;
+}
+
+#adminAttendancePanel h2 {
+  margin-bottom: 6px;
+}
+
+#adminAttendancePanel .attendance-panel-heading p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+#adminAttendancePanel .attendance-filter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #dce4ee;
+  background: rgba(255,255,255,.65);
+  border-radius: 14px;
+}
+
+#adminAttendancePanel .attendance-filter label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+#adminAttendancePanel .attendance-filter-user,
+#adminAttendancePanel .attendance-filter-actions {
+  grid-column: 1 / -1;
+}
+
+#adminAttendancePanel .form-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#adminAttendancePanel .attendance-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#adminAttendanceStatus {
+  margin: 16px 0;
+  font-size: 13px;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+
+#adminAttendanceList {
+  display: grid;
+  gap: 12px;
+}
+
+#adminAttendancePanel .attendance-record {
+  padding: 18px;
+  background: rgba(255,255,255,.75);
+  border: 1px solid #dce4ee;
+  border-radius: 14px;
+}
+
+#adminAttendancePanel .attendance-record-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+#adminAttendancePanel .attendance-record-name {
+  color: #193858;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+#adminAttendancePanel .attendance-state {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #edf1f5;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#adminAttendancePanel .attendance-state.is-active {
+  background: #e1f4eb;
+  color: #237355;
+}
+
+#adminAttendancePanel .attendance-times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#adminAttendancePanel .attendance-times small {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+#adminAttendancePanel .attendance-times strong {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+#adminAttendancePanel .attendance-note {
+  margin-top: 14px;
+  color: #64748b;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#adminAttendancePanel .attendance-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+#adminAttendancePanel .attendance-photos a {
+  color: #285d91;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+#adminAttendancePanel .attendance-empty {
+  padding: 30px 15px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+  text-align: center;
+}
+
+#adminAttendancePanel .attendance-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+#attendancePage {
+  color: #64748b;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  #adminAttendancePanel .attendance-filter {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+  }
+
+  #adminAttendancePanel .attendance-times {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #adminAttendancePanel .attendance-record {
+    padding: 14px;
+  }
+
+  #adminAttendancePanel .attendance-pagination button {
+    font-size: 11px;
+    padding: 8px 10px;
+  }
+}

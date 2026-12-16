@@ -26,7 +26,8 @@
     <link rel="stylesheet" href="css/dashboard-shell-aligment.css" />
 
     <link rel="stylesheet" href="css/fasilitas.css" />
-  </head>
+    <link rel="stylesheet" href="css/navigation-v2.css?v=simple-header-1" />
+</head>
 
   <body class="dashboard-body">
     <aside
@@ -35,22 +36,12 @@
       role="navigation"
       aria-label="Menu utama"
     >
-      <div class="sidebar-logo">
-        <div class="sidebar-logo-icon" aria-hidden="true">
-          <img
-            class="sidebar-logo-image"
-            src="assets/complex-houselogo.png"
-            alt=""
-            width="34"
-            height="25"
-          />
-        </div>
-
-        <span class="sidebar-logo-text"
-          ><span class="sidebar-logo-main">Comple</span
-          ><span class="sidebar-logo-accent">X</span></span
-        >
-      </div>
+      <a class="sidebar-logo cx-shell-brand" href="beranda.html" aria-label="CompleX - halaman utama">
+        <span class="sidebar-logo-icon" aria-hidden="true">
+          <img class="sidebar-logo-image" src="assets/complex-houselogo.png" alt="" width="34" height="25" />
+        </span>
+        <span class="sidebar-logo-text"><span class="sidebar-logo-main">Comple</span><span class="sidebar-logo-accent">X</span></span>
+      </a>
 
       <nav class="sidebar-nav">
         <a href="beranda.html" class="sidebar-nav-item" id="nav-beranda">
@@ -605,111 +596,7 @@
             </article>
           </section>
 
-          <section
-            class="facility-map-section"
-            aria-labelledby="facilityMapTitle"
-          >
-            <div class="facility-section-heading">
-              <div>
-                <p class="facility-eyebrow"><span></span> PETUNJUK LOKASI</p>
 
-                <h2 id="facilityMapTitle">Peta Cluster Jati Taman Royal 3</h2>
-
-                <p>
-                  Mulai dari gerbang dan pos security Cluster Jati, lalu gunakan
-                  Google Maps untuk melihat area dan rute lanjutan.
-                </p>
-              </div>
-
-              <a
-                class="facility-map-button"
-                href="https://www.google.com/maps/search/?api=1&query=Cluster+Jati+Taman+Royal+3"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M14 3h7v7" />
-
-                  <path d="M10 14 21 3" />
-
-                  <path
-                    d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"
-                  />
-                </svg>
-
-                Buka Google Maps
-              </a>
-            </div>
-
-            <div class="facility-map-layout">
-              <div class="facility-map-frame">
-                <iframe
-                  title="Google Maps — Cluster Jati Taman Royal 3"
-                  src="https://www.google.com/maps?q=Cluster+Jati+Taman+Royal+3&output=embed"
-                  loading="lazy"
-                  referrerpolicy="no-referrer-when-downgrade"
-                  allowfullscreen
-                >
-                </iframe>
-              </div>
-
-              <aside class="facility-map-side">
-                <div class="facility-map-pin">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path
-                      d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11z"
-                    />
-
-                    <circle cx="12" cy="10" r="2.5" />
-                  </svg>
-                </div>
-
-                <span class="facility-map-label">TITIK AWAL</span>
-
-                <h3>Gerbang / Pos Security</h3>
-
-                <p>
-                  Jadikan gerbang pos security sebagai titik awal saat membuka
-                  peta kawasan. Untuk mencari penanda pos secara langsung,
-                  gunakan pencarian Google Maps berikut.
-                </p>
-
-                <a
-                  class="facility-map-search-link"
-                  href="https://www.google.com/maps/search/?api=1&query=Pos+Security+Cluster+Jati+Taman+Royal+3"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >Cari Pos Security di Maps
-
-                  <span aria-hidden="true">↗</span></a
-                >
-
-                <div class="facility-map-note">
-                  <strong>Catatan akurasi</strong>
-
-                  <span
-                    >Peta ini membuka area Cluster Jati. Pin internal gerbang,
-                    lapangan, dan mushola perlu dicocokkan dengan lokasi resmi
-                    agar tidak salah menandai posisi.</span
-                  >
-                </div>
-              </aside>
-            </div>
-          </section>
 
           <section
             class="facility-requests-section"
@@ -858,6 +745,7 @@
 
     <script type="module" src="js/navigation.js"></script>
 
-    <script type="module" src="js/dashboard.js"></script>
-  </body>
+    <script type="module" src="js/dashboard.js?v=7"></script>
+    <script type="module" src="js/navigation-v2.js?v=remove-settings-2"></script>
+</body>
 </html>

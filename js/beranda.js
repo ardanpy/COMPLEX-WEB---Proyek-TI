@@ -1,4 +1,6 @@
+import { initStaffDashboard } from "./staff-dashboard.js?v=1";
 import { api } from "./api.js";
+import { initHomeSigap } from "./home-sigap.js?v=4";
 import { goToLogin } from "./logout.js";
 
 const byId = id => document.getElementById(id);
@@ -90,6 +92,21 @@ async function loadHome() {
       renderEvents(all ? schedule : schedule.slice(0, 3));
     };
     content.hidden = false;
+    if (user.role === "warga") {
+      initHomeSigap(user.role);
+    } else {
+      byId("homeSigapResident").hidden = true;
+      byId("homeSigapAdmin").hidden = true;
+    }
+
+    initStaffDashboard(user);
+    content.classList.toggle(
+        "cx-resident-home", user.role === "warga"
+    );
+
+    byId("menuCepatTitle")
+        ?.closest("section")
+        ?.classList.add("cx-home-quick");
     status.textContent = "";
   } catch (error) {
     if (error.status === 401) goToLogin();

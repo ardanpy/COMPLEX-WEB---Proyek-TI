@@ -23,7 +23,11 @@
     />
 
     <link rel="stylesheet" href="css/style.css" />
-  </head>
+    <link rel="stylesheet" href="css/beranda-polish.css?v=1" />
+    <link rel="stylesheet" href="css/home-sigap.css?v=1" />
+    <link rel="stylesheet" href="css/navigation-v2.css?v=simple-header-1" />
+    <link rel="stylesheet" href="css/staff-dashboard.css?v=1" />
+</head>
 
   <body class="dashboard-body">
     <!-- ======================================================
@@ -44,22 +48,12 @@
       role="navigation"
       aria-label="Menu utama"
     >
-      <div class="sidebar-logo">
-        <div class="sidebar-logo-icon" aria-hidden="true">
-          <img
-            class="sidebar-logo-image"
-            src="assets/complex-houselogo.png"
-            alt=""
-            width="34"
-            height="25"
-          />
-        </div>
-
-        <span class="sidebar-logo-text"
-          ><span class="sidebar-logo-main">Comple</span
-          ><span class="sidebar-logo-accent">X</span></span
-        >
-      </div>
+      <a class="sidebar-logo cx-shell-brand" href="beranda.html" aria-label="CompleX - halaman utama">
+        <span class="sidebar-logo-icon" aria-hidden="true">
+          <img class="sidebar-logo-image" src="assets/complex-houselogo.png" alt="" width="34" height="25" />
+        </span>
+        <span class="sidebar-logo-text"><span class="sidebar-logo-main">Comple</span><span class="sidebar-logo-accent">X</span></span>
+      </a>
 
       <nav class="sidebar-nav">
         <a
@@ -410,6 +404,42 @@
           <span>Beranda</span>
         </nav>
         <p id="adminAccess" hidden><a href="admin.html" class="btn btn-outline">Kelola akun</a></p>
+
+        <section id="homeSigapResident"
+          class="home-sigap-emergency" hidden>
+          <span class="home-sigap-eyebrow">LAYANAN DARURAT</span>
+          <h2>Butuh bantuan segera?</h2>
+          <p>Butuh bantuan petugas keamanan?</p>
+
+          <button type="button" id="homeSigapOpen">SIGAP</button>
+
+          <p id="homeSigapState" role="status"></p>
+          <p id="homeSigapFeedback" role="status"></p>
+
+          <div class="home-sigap-links">
+            <a href="sigap.html">Lihat status SIGAP</a>
+            <a href="keamanan.html">Kontak petugas</a>
+          </div>
+
+          <small>Gunakan hanya dalam keadaan darurat.</small>
+        </section>
+
+        <section id="homeSigapAdmin"
+          class="home-sigap-monitor card" hidden>
+          <div class="home-sigap-monitor-heading">
+            <div>
+              <h2>Peringatan SIGAP</h2>
+              <p id="homeSigapAdminStatus" role="status">
+                Memuat peringatan...
+              </p>
+            </div>
+            <a href="sigap.html" class="btn btn-outline">
+              Lihat SIGAP
+            </a>
+          </div>
+          <div id="homeSigapAdminList"></div>
+        </section>
+
         <section id="homeAnnouncements" class="card" hidden aria-labelledby="homeAnnouncementsTitle">
           <h2 id="homeAnnouncementsTitle">Pengumuman</h2>
           <div id="homeAnnouncementList"></div>
@@ -674,6 +704,29 @@
     <script src="js/app.js"></script>
 
     <script type="module" src="js/navigation.js"></script>
-    <script type="module" src="js/beranda.js"></script>
-  </body>
+    <script type="module" src="js/beranda.js?v=5"></script>
+
+    <dialog id="homeSigapDialog" aria-labelledby="homeSigapTitle">
+      <span class="home-sigap-dialog-label">PERINGATAN DARURAT</span>
+      <h2 id="homeSigapTitle">Aktifkan bantuan darurat?</h2>
+      <p>
+        Permintaan bantuan akan dicatat menggunakan informasi
+        akun dan alamat rumah Anda untuk ditangani petugas.
+      </p>
+      <p>Pastikan Anda benar-benar membutuhkan bantuan darurat.</p>
+
+      <div class="home-sigap-dialog-actions">
+        <button type="button" id="homeSigapConfirm">
+          Ya, kirim bantuan darurat
+        </button>
+        <button type="button" id="homeSigapCancel" autofocus>
+          Batal
+        </button>
+      </div>
+
+      <p id="homeSigapDialogStatus" role="status"></p>
+    </dialog>
+
+    <script type="module" src="js/navigation-v2.js?v=remove-settings-2"></script>
+</body>
 </html>

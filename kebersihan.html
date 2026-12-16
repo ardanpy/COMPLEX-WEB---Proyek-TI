@@ -16,7 +16,8 @@
     />
     <link href="css/style.css" rel="stylesheet" />
     <link href="css/kebersihan.css" rel="stylesheet" />
-  </head>
+    <link rel="stylesheet" href="css/navigation-v2.css?v=simple-header-1" />
+</head>
   <body class="dashboard-body kebersihan-page">
     <!-- ======================================================
 
@@ -34,21 +35,12 @@
       id="sidebar"
       role="navigation"
     >
-      <div class="sidebar-logo">
-        <div aria-hidden="true" class="sidebar-logo-icon">
-          <img
-            alt=""
-            class="sidebar-logo-image"
-            height="25"
-            src="assets/complex-houselogo.png"
-            width="34"
-          />
-        </div>
-        <span class="sidebar-logo-text">
-          <span class="sidebar-logo-main"> Comple </span>
-          <span class="sidebar-logo-accent"> X </span>
+      <a class="sidebar-logo cx-shell-brand" href="beranda.html" aria-label="CompleX - halaman utama">
+        <span class="sidebar-logo-icon" aria-hidden="true">
+          <img class="sidebar-logo-image" src="assets/complex-houselogo.png" alt="" width="34" height="25" />
         </span>
-      </div>
+        <span class="sidebar-logo-text"><span class="sidebar-logo-main">Comple</span><span class="sidebar-logo-accent">X</span></span>
+      </a>
       <nav class="sidebar-nav">
         <a class="sidebar-nav-item" href="beranda.html" id="nav-beranda">
           <svg
@@ -601,6 +593,7 @@
     <script src="js/app.js"></script>
 
     <script type="module" src="js/navigation.js"></script>
-    <script type="module" src="js/dashboard.js"></script>
-  </body>
+    <script type="module" src="js/dashboard.js?v=7"></script>
+    <script type="module" src="js/navigation-v2.js?v=remove-settings-2"></script>
+</body>
 </html>

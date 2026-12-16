@@ -1,0 +1,214 @@
+/* COMPLEX - Admin Dashboard Polish V1 */
+/* Hanya berlaku ketika akses pengelolaan Admin ditampilkan. */
+
+#homeContent:not([hidden]):has(> #adminAccess:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 22px;
+}
+
+/* Semua section utama menggunakan lebar penuh */
+#homeContent:has(> #adminAccess:not([hidden])) > * {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    min-width: 0;
+}
+
+/* Judul halaman */
+#homeContent:has(> #adminAccess:not([hidden])) > .breadcrumb {
+    grid-column: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #173352;
+}
+
+/* Tombol Kelola akun */
+#homeContent > #adminAccess:not([hidden]) {
+    grid-column: 2;
+    margin: 0;
+    justify-self: end;
+}
+
+#adminAccess:not([hidden]) > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 10px 20px;
+    background: #183858;
+    border: 1px solid #183858;
+    color: #ffffff;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 180ms ease;
+}
+
+#adminAccess:not([hidden]) > a:hover {
+    background: #244b70;
+}
+
+/* Kartu sambutan Admin */
+#homeContent:has(> #adminAccess:not([hidden])) .row-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin: 0;
+}
+
+#homeContent:has(> #adminAccess:not([hidden])) #cardProfil {
+    width: 100%;
+    max-width: none;
+    min-height: 146px;
+    box-sizing: border-box;
+    padding: 26px;
+    border-radius: 18px;
+    align-items: center;
+    gap: 20px;
+}
+
+#homeContent:has(> #adminAccess:not([hidden])) .profil-nama {
+    font-size: clamp(19px, 2vw, 25px);
+    line-height: 1.35;
+    letter-spacing: -0.5px;
+}
+
+/* Jarak antar section */
+#homeContent:has(> #adminAccess:not([hidden])) .section-block {
+    margin: 0;
+    min-width: 0;
+    width: 100%;
+}
+
+#homeContent:has(> #adminAccess:not([hidden])) .section-title {
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    letter-spacing: -0.3px;
+}
+
+/* Menu cepat: empat kartu berukuran seragam */
+#homeContent:has(> #adminAccess:not([hidden])) .menu-cepat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+#homeContent:has(> #adminAccess:not([hidden])) .menu-card {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    min-height: 94px;
+    height: auto;
+    aspect-ratio: auto;
+    box-sizing: border-box;
+    padding: 16px;
+    border-radius: 15px;
+    overflow: visible;
+    transition: transform 180ms ease,
+                box-shadow 180ms ease;
+}
+
+#homeContent:has(> #adminAccess:not([hidden])) .menu-card-icon {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+}
+
+#homeContent:has(> #adminAccess:not([hidden])) .menu-card-label {
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 600;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+@media (hover: hover) {
+    #homeContent:has(> #adminAccess:not([hidden])) .menu-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(23, 51, 82, 0.09);
+    }
+}
+
+/* Empty state acara: hanya jika berisi teks tanpa kartu */
+#homeContent:has(> #adminAccess:not([hidden]))
+#events:not(:empty):not(:has(*)) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 110px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 22px;
+    border: 1px dashed #c5d2e3;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.45);
+    color: #64748b;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* Fokus keyboard */
+#homeContent:has(> #adminAccess:not([hidden])) a:focus-visible {
+    outline: 2px solid #537fae;
+    outline-offset: 4px;
+}
+
+/* Tablet */
+@media (max-width: 1050px) {
+    #homeContent:has(> #adminAccess:not([hidden])) .menu-cepat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    #homeContent:not([hidden]):has(> #adminAccess:not([hidden])) {
+        gap: 18px;
+    }
+
+    #homeContent:has(> #adminAccess:not([hidden])) > .breadcrumb {
+        font-size: 21px;
+    }
+
+    #adminAccess:not([hidden]) > a {
+        padding: 10px 14px;
+        font-size: 12px;
+    }
+
+    #homeContent:has(> #adminAccess:not([hidden])) #cardProfil {
+        min-height: 120px;
+        padding: 18px;
+        gap: 14px;
+    }
+
+    #homeContent:has(> #adminAccess:not([hidden])) .menu-card {
+        flex-direction: column;
+        justify-content: center;
+        min-height: 106px;
+        padding: 12px;
+    }
+
+    #homeContent:has(> #adminAccess:not([hidden])) .menu-card-label {
+        text-align: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #homeContent:has(> #adminAccess:not([hidden])) .menu-card,
+    #adminAccess:not([hidden]) > a {
+        transition: none;
+    }
+}

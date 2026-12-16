@@ -326,6 +326,435 @@
 
   // JADWAL DAN KONTAK PETUGAS
 
+
+  // ADMIN GUARD SCHEDULE V1
+  if (user.role === "admin") {
+    const open = $("openGuardSchedule");
+    const dialog = $("guardScheduleDialog");
+    const form = $("guardScheduleForm");
+    const feedback = $("guardScheduleFeedback");
+    const save = $("saveGuardSchedule");
+    const cancel = $("cancelGuardSchedule");
+
+    let scheduleSaving = false;
+    let scheduleLoading = false;
+
+    open.hidden = false;
+
+    open.onclick = async () => {
+      if (scheduleLoading || scheduleSaving) return;
+
+      scheduleLoading = true;
+      form.reset();
+      save.disabled = true;
+      feedback.textContent = "Memuat daftar petugas...";
+      dialog.showModal();
+
+      try {
+        const response = await api("/security/guards");
+
+        if (!response.ok) {
+          throw new Error(
+            response.data?.error || "Gagal memuat jadwal."
+          );
+        }
+
+        const { candidates, shift } = response.data;
+
+        if (!Array.isArray(candidates) || !shift) {
+          throw new Error("Data jadwal tidak tersedia.");
+        }
+
+        for (const slot of [1, 2]) {
+          const select = form.elements["user_" + slot];
+          const phone = $("schedulePhone" + slot);
+
+          select.replaceChildren(
+            new Option("Pilih Satpam", ""),
+            ...candidates.map(account =>
+              new Option(account.full_name, account.id))
+          );
+
+          select.value = "";
+
+          select.onchange = () => {
+            phone.value = candidates.find(
+              account => account.id === select.value
+            )?.phone || "";
+          };
+
+          select.onchange();
+        }
+
+        $("scheduleStart").value = shift.start;
+        form.elements.hours.value = shift.hours;
+
+        if (candidates.length < 2) {
+          feedback.textContent =
+            "Minimal diperlukan dua akun Satpam.";
+          return;
+        }
+
+        save.disabled = false;
+        feedback.textContent = "";
+
+      } catch (error) {
+        feedback.textContent = error.message;
+      } finally {
+        scheduleLoading = false;
+      }
+    };
+
+    cancel.onclick = () => {
+      if (!scheduleSaving && !scheduleLoading) {
+        dialog.close();
+      }
+    };
+
+    dialog.addEventListener("cancel", event => {
+      if (scheduleSaving || scheduleLoading) {
+        event.preventDefault();
+      }
+    });
+
+    form.onsubmit = async event => {
+      event.preventDefault();
+
+      if (user.role !== "admin" ||
+          scheduleSaving || scheduleLoading ||
+          save.disabled) return;
+
+      if (!form.reportValidity()) return;
+
+      const body = Object.fromEntries(new FormData(form));
+
+      if (body.user_1 === body.user_2) {
+        feedback.textContent =
+          "Petugas 1 dan Petugas 2 harus berbeda.";
+        return;
+      }
+
+      scheduleSaving = true;
+      save.disabled = true;
+      cancel.disabled = true;
+      feedback.textContent = "Menyimpan jadwal...";
+
+      let persisted = false;
+
+      try {
+        const response = await api("/admin/guards", {
+          method: "PUT",
+          body
+        });
+
+        if (!response.ok) {
+          throw new Error(
+            response.data?.error || "Gagal menyimpan jadwal."
+          );
+        }
+
+        persisted = true;
+        feedback.textContent = "Jadwal petugas berhasil disimpan.";
+        form.reset();
+
+        try {
+          await renderGuards();
+        } catch {
+          feedback.textContent =
+            "Jadwal tersimpan. Muat ulang halaman untuk melihat perubahan.";
+        }
+
+      } catch (error) {
+        feedback.textContent = error.message;
+      } finally {
+        scheduleSaving = false;
+        save.disabled = persisted;
+        cancel.disabled = false;
+      }
+    };
+  }
+
+
+  // ADMIN ATTENDANCE V1
+  if (user.role === "admin") {
+    const panel = $("adminAttendancePanel");
+    const filter = $("adminAttendanceFilter");
+    const select = $("attendanceFilterUser");
+    const list = $("adminAttendanceList");
+    const status = $("adminAttendanceStatus");
+    const prev = $("attendancePrev");
+    const next = $("attendanceNext");
+
+    const pageSize = 20;
+    let page = 0;
+    let hasMore = false;
+    let loading = false;
+    let appliedFilters = {};
+
+    const makeElement = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    };
+
+    function formatAttendanceDate(value) {
+      if (!value) return "—";
+
+      const date = new Date(value);
+
+      if (Number.isNaN(date.getTime())) return "—";
+
+      return new Intl.DateTimeFormat("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Asia/Jakarta",
+        hourCycle: "h23"
+      }).format(date) + " WIB";
+    }
+
+    function formatDuration(value) {
+      if (value === null || value === undefined) return "—";
+
+      const minutes = Math.floor(Number(value));
+
+      if (!Number.isFinite(minutes) || minutes < 0) return "—";
+
+      return Math.floor(minutes / 60) +
+        " jam " + minutes % 60 + " menit";
+    }
+
+    function addGuardOption(id, name) {
+      if (!id || !name) return;
+
+      if (Array.from(select.options).some(
+        option => option.value === String(id)
+      )) return;
+
+      select.add(new Option(name, id));
+    }
+
+    function addPhotoLink(parent, key, label) {
+      if (typeof key !== "string" || !key) return;
+
+      const link = makeElement("a", "", label);
+
+      link.href = "/files/attendance/" + encodeURIComponent(key);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+
+      parent.append(link);
+    }
+
+    function renderAttendanceRecord(row) {
+      const record = makeElement("article", "attendance-record");
+
+      const head = makeElement("div", "attendance-record-head");
+
+      head.append(makeElement(
+        "strong", "attendance-record-name",
+        row.full_name || "Petugas keamanan"
+      ));
+
+      const active = [true, 1, "1", "t", "true"].includes(row.on_duty);
+
+      const label = row.check_out_at
+        ? "Selesai"
+        : active ? "Sedang bertugas" : "Belum check-out";
+
+      head.append(makeElement(
+        "span",
+        "attendance-state" + (active ? " is-active" : ""),
+        label
+      ));
+
+      record.append(head);
+
+      const times = makeElement("div", "attendance-times");
+
+      const details = [
+        ["Absen masuk", formatAttendanceDate(row.check_in_at)],
+        ["Absen keluar", formatAttendanceDate(row.check_out_at)],
+        ["Durasi", active && row.duration_minutes == null
+          ? "Berjalan" : formatDuration(row.duration_minutes)]
+      ];
+
+      for (const [title, value] of details) {
+        const item = makeElement("div");
+
+        item.append(
+          makeElement("small", "", title),
+          makeElement("strong", "", value)
+        );
+
+        times.append(item);
+      }
+
+      record.append(times);
+
+      if (row.note) {
+        record.append(makeElement(
+          "p", "attendance-note", "Catatan: " + row.note
+        ));
+      }
+
+      const photos = makeElement("div", "attendance-photos");
+
+      addPhotoLink(
+        photos, row.check_in_photo_key, "Foto absen masuk"
+      );
+
+      addPhotoLink(
+        photos, row.check_out_photo_key, "Foto absen keluar"
+      );
+
+      if (photos.childElementCount) record.append(photos);
+
+      return record;
+    }
+
+    async function loadAdminAttendance() {
+      if (loading) return;
+
+      loading = true;
+      hasMore = false;
+      prev.disabled = true;
+      next.disabled = true;
+
+      const controls = Array.from(filter.elements).filter(
+        element => !element.disabled
+      );
+
+      controls.forEach(element => element.disabled = true);
+
+      list.replaceChildren();
+      status.textContent = "Memuat riwayat absensi...";
+
+      try {
+        const params = new URLSearchParams({
+          limit: String(pageSize + 1),
+          offset: String(page * pageSize)
+        });
+
+        for (const [key, value] of Object.entries(appliedFilters)) {
+          if (value) params.set(key, value);
+        }
+
+        const response = await api(
+          "/admin/attendance?" + params.toString()
+        );
+
+        if (!response.ok) {
+          throw new Error(response.data?.error ||
+            "Gagal memuat absensi.");
+        }
+
+        if (!Array.isArray(response.data?.items)) {
+          throw new Error("Format respons absensi tidak valid.");
+        }
+
+        const rows = response.data.items;
+
+        hasMore = rows.length > pageSize;
+
+        const visibleRows = rows.slice(0, pageSize);
+
+        for (const row of visibleRows) {
+          addGuardOption(row.user_id, row.full_name);
+          list.append(renderAttendanceRecord(row));
+        }
+
+        if (!visibleRows.length) {
+          list.append(makeElement(
+            "div", "attendance-empty",
+            "Belum ada riwayat absensi pada filter ini."
+          ));
+        }
+
+        status.textContent =
+          visibleRows.length + " riwayat ditampilkan.";
+
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        $("attendancePage").textContent = "Halaman " + (page + 1);
+
+        prev.disabled = page === 0;
+        next.disabled = !hasMore;
+
+        controls.forEach(element => element.disabled = false);
+
+        loading = false;
+      }
+    }
+
+    filter.addEventListener("submit", event => {
+      event.preventDefault();
+
+      if (loading) return;
+
+      const values = Object.fromEntries(new FormData(filter));
+
+      if (values.from && values.to && values.from > values.to) {
+        status.textContent =
+          "Tanggal awal tidak boleh melebihi tanggal akhir.";
+        return;
+      }
+
+      appliedFilters = values;
+      page = 0;
+
+      loadAdminAttendance();
+    });
+
+    filter.addEventListener("reset", () => {
+      if (loading) return;
+
+      appliedFilters = {};
+      page = 0;
+
+      setTimeout(loadAdminAttendance, 0);
+    });
+
+    prev.addEventListener("click", () => {
+      if (page > 0 && !loading) {
+        page--;
+        loadAdminAttendance();
+      }
+    });
+
+    next.addEventListener("click", () => {
+      if (hasMore && !loading) {
+        page++;
+        loadAdminAttendance();
+      }
+    });
+
+    async function loadAttendanceCandidates() {
+      try {
+        const response = await api("/security/guards");
+
+        if (response.ok &&
+          Array.isArray(response.data?.candidates)) {
+
+          for (const account of response.data.candidates) {
+            addGuardOption(account.id, account.full_name);
+          }
+        }
+      } catch {
+        // Riwayat absensi tetap dapat digunakan.
+      }
+    }
+
+    panel.hidden = false;
+
+    loadAttendanceCandidates();
+    loadAdminAttendance();
+  }
+
   async function renderGuards() {
     const response = await api("/security/guards");
     if (!response.ok) return toast(response.data.error);
