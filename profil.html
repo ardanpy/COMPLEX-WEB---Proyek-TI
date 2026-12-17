@@ -546,13 +546,13 @@
           </article>
         </section>
 
-        <section class="profile-layout" aria-label="Pengaturan profil warga">
+        <section class="profile-layout" aria-label="Pengaturan profil">
           <aside class="card profile-summary-card">
             <div class="profile-summary-topline">
-              <span class="profile-status-dot"></span><span>Profil Warga</span>
+              <span class="profile-status-dot"></span><span id="profileRoleTitle">Profil</span>
             </div>
 
-            <div class="profile-avatar-large" aria-hidden="true">
+            <button type="button" class="profile-avatar-large" id="cxViewPhoto" aria-label="Lihat foto profil" aria-haspopup="dialog" disabled>
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -565,15 +565,28 @@
 
                 <circle cx="12" cy="7" r="4" />
               </svg>
-            </div>
+              <img id="profilePhoto" alt="" hidden />
+            </button>
+            <dialog id="cxPreview" aria-labelledby="cxPreviewTitle">
+              <div class="cx-preview-bar">
+                <strong id="cxPreviewTitle">Foto profil</strong>
+                <button type="button" id="cxClosePreview" aria-label="Tutup foto" autofocus>×</button>
+              </div>
+              <img id="cxFullPhoto" alt="Foto profil Anda" />
+            </dialog>
 
-            <img id="profilePhoto" alt="Foto profil" width="72" height="72" hidden>
-<label>Ubah foto profil <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp"></label>
             <h2 class="profile-summary-name" id="profileDisplayName">
               Nama Pengguna
             </h2>
 
             <p class="profile-summary-caption">Anggota komunitas COMPLEX</p>
+
+            <div class="cx-photo-actions">
+              <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp" hidden />
+              <button type="button" id="cxChoosePhoto">Ubah foto</button>
+              <button type="button" id="cxDeletePhoto" hidden>Hapus foto</button>
+            </div>
+            <p id="cxPhotoStatus" role="status" hidden></p>
 
             <div class="profile-summary-badges">
               <span class="badge badge-pinus">CLUSTER JATI</span>

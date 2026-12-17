@@ -84,6 +84,28 @@ class ProfileController extends Controller
         return ['ok' => true, 'profile' => $profile];
     }
 
+    public function deletePhoto(Request $request): array
+    {
+        [$key, $profile] = $this->asUser($request, function () {
+            $key = Database::selectOne(
+                'select photo_storage_key from users where id = app_uid() for update'
+            )?->photo_storage_key;
+            if ($key !== null) {
+                abort_unless(Database::update(
+                    'update users set photo_storage_key = null where id = app_uid()'
+                ) === 1, 409, 'Foto gagal dihapus.');
+            }
+            return [$key, $this->currentProfile()];
+        });
+        if ($key && ImageSanitizer::validKey($key)) {
+            $disk = Storage::disk('local');
+            if ($disk->exists("profile/$key") && !$disk->delete("profile/$key")) {
+                report(new \RuntimeException('Gagal membersihkan berkas foto profil.'));
+            }
+        }
+        return ['ok' => true, 'profile' => $profile];
+    }
+
     public function photo(Request $request)
     {
         $key = $this->asUser($request, fn () => $this->currentProfile()->photo);

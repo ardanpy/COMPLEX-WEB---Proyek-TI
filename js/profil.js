@@ -29,8 +29,28 @@
   function fill(p) {
     profile = p;
     var photo = $("profilePhoto");
-    photo.hidden = !p.photo;
+    var label = { admin: "Admin", warga: "Warga", security: "Satpam" }[p.role] || "Pengguna";
+    setText("profileRoleTitle", "Profil " + label);
+    document.querySelector(".profile-summary-caption").textContent =
+      p.role === "warga" ? "Anggota komunitas COMPLEX" : label + " COMPLEX";
+    document.querySelector(".profile-summary-badges").hidden = p.role !== "warga";
+    $("cxDeletePhoto").hidden = !p.photo;
+    $("cxChoosePhoto").textContent = p.photo ? "Ubah foto" : "Tambah foto";
+    photo.hidden = true;
+    $("cxViewPhoto").disabled = true;
+    photo.onload = function () {
+      photo.hidden = false;
+      $("cxViewPhoto").disabled = false;
+    };
+    photo.onerror = function () {
+      photo.hidden = true;
+      $("cxPhotoStatus").hidden = false;
+      setText("cxPhotoStatus", "Foto gagal dimuat. Silakan unggah ulang.");
+    };
     if (p.photo) photo.src = "/profile/photo?version=" + encodeURIComponent(p.photo);
+    else photo.removeAttribute("src");
+    CX.user.photo = p.photo;
+    window.dispatchEvent(new Event("cx:photo"));
     $("profileNama").value = p.name || "";
     $("profileTelp").value = phoneLocal(p.phone);
     $("profileEmail").value = p.email || "";
@@ -296,18 +316,50 @@
     lockField("profileBlok");
     lockField("profileNoRumah");
     tabs();
+    var viewer = $("cxPreview");
+    var full = $("cxFullPhoto");
+    $("cxViewPhoto").onclick = function () {
+      var thumb = $("profilePhoto");
+      if (thumb.hidden || !thumb.naturalWidth) return;
+      full.src = thumb.src;
+      viewer.showModal();
+    };
+    $("cxClosePreview").onclick = function () { viewer.close(); };
+    viewer.addEventListener("click", function (event) {
+      if (event.target !== viewer) return;
+      var r = viewer.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right ||
+          event.clientY < r.top || event.clientY > r.bottom) viewer.close();
+    });
+    viewer.addEventListener("close", function () { full.removeAttribute("src"); });
     var photoInput = $("profilePhotoInput");
-    photoInput.addEventListener("change", async function () {
+    var choose = $("cxChoosePhoto"), remove = $("cxDeletePhoto");
+    async function changePhoto(method, body) {
+      choose.disabled = remove.disabled = photoInput.disabled = true;
+      $("cxPhotoStatus").hidden = false;
+      setText("cxPhotoStatus", "Memproses foto…");
+      try {
+        var response = await CX.api("/profile/photo", { method: method, body: body });
+        if (!response.ok) throw new Error(response.data.error || "Gagal menyimpan perubahan.");
+        fill(response.data.profile);
+        setText("cxPhotoStatus", method === "DELETE" ? "Foto dihapus." : "Foto diperbarui.");
+      } catch (err) {
+        setText("cxPhotoStatus", err.message);
+      } finally {
+        photoInput.value = "";
+        choose.disabled = remove.disabled = photoInput.disabled = false;
+      }
+    }
+    choose.onclick = function () { photoInput.click(); };
+    remove.onclick = function () {
+      if (confirm("Hapus foto profil dan gunakan ikon bawaan?")) changePhoto("DELETE");
+    };
+    photoInput.onchange = function () {
       if (!photoInput.files.length) return;
       var data = new FormData();
       data.append("photo", photoInput.files[0]);
-      photoInput.disabled = true;
-      var response = await CX.api("/profile/photo", { method: "POST", body: data });
-      photoInput.disabled = false;
-      photoInput.value = "";
-      if (response.ok) fill(response.data.profile);
-      toast(response.ok ? "Foto profil diperbarui." : response.data.error, response.ok ? "success" : "error");
-    });
+      changePhoto("POST", data);
+    };
     var form = $("profileForm");
     form.addEventListener("submit", save);
     var reset = $("btnResetProfile");

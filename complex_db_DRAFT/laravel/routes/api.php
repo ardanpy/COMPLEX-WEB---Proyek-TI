@@ -81,6 +81,7 @@ Route::middleware('session.auth')->group(function () {
     Route::get('/profile/activity', [ProfileController::class, 'activity']);
     Route::get('/profile/photo', [ProfileController::class, 'photo']);
     Route::post('/profile/photo', [ProfileController::class, 'uploadPhoto']);
+    Route::delete('/profile/photo', [ProfileController::class, 'deletePhoto']);
     Route::get('/notifications', [DashboardController::class, 'notifications']);
     Route::post('/notifications/read-all', [DashboardController::class, 'readNotifications']);
     Route::post('/notifications/{id}/read', [DashboardController::class, 'readNotifications'])->whereUuid('id');

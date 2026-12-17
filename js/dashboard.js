@@ -1,6 +1,21 @@
 import { api } from "./api.js";
 import { goToLogin } from "./logout.js";
 
+function showHeaderPhoto(profile) {
+  document.querySelectorAll(".topbar-avatar .avatar-circle, #btnAvatar .avatar-circle").forEach(circle => {
+    circle.querySelector(".cx-header-photo")?.remove();
+    if (!profile.photo) return;
+    const img = document.createElement("img");
+    img.alt = "";
+    img.className = "cx-header-photo";
+    img.hidden = true;
+    img.onload = () => { img.hidden = false; };
+    img.onerror = () => img.remove();
+    circle.append(img);
+    img.src = "/profile/photo?version=" + encodeURIComponent(profile.photo);
+  });
+}
+
 const pages = {
   "lapor.html": () => import("./lapor.js"),
   "kebersihan.html": () => import("./kebersihan.js"),
@@ -32,6 +47,8 @@ async function start() {
       return;
     }
     window.CX = { api: request, user: profile, isAdmin: profile.role === "admin" };
+    showHeaderPhoto(profile);
+    window.addEventListener("cx:photo", () => showHeaderPhoto(window.CX.user));
     const username = document.getElementById("topbarUsername");
     if (username) username.textContent = profile.name;
     for (const [id, label] of Object.entries({ profilNama: "Halo, " + profile.name,
