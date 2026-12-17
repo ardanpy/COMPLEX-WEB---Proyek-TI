@@ -1,3 +1,4 @@
+import { getAlerts, watchAlerts } from "./sigap-live.js";
 
 import { api } from "./api.js";
 import { goToLogin } from "./logout.js";
@@ -193,7 +194,7 @@ function createDashboard(user) {
         ? "Kelola akun"
         : "Buka Keamanan";
 
-    $("staffRefresh").onclick = refresh;
+    $("staffRefresh").onclick = () => { refreshAlerts(); refresh(); };
 
     $("staffFilters").addEventListener("click", event => {
         const button = event.target.closest("[data-filter]");
@@ -348,6 +349,55 @@ function sigapRecord(row) {
     };
 }
 
+let activeAlerts = [];
+let alertState = "loading";
+let stopWatching = null;
+let pendingVersion = null;
+
+function alertMetric() {
+    const counts = {};
+    for (const row of activeAlerts) {
+        const status = statusOf(row);
+        counts[status] = (counts[status] || 0) + 1;
+    }
+    const detail = ["terkirim", "diterima", "menuju_lokasi"]
+        .filter(status => counts[status])
+        .map(status => counts[status] + " " + labels[status].toLowerCase())
+        .join(" · ");
+    const card = metric("SIGAP Aktif", alertState === "ready" ? activeAlerts.length : "—",
+        alertState === "error" ? "Pembaruan gagal. Periksa daftar SIGAP." :
+        alertState === "loading" ? "Memuat…" : detail || "Tidak ada laporan aktif",
+        "alert", "red", "sigap.html");
+    card.id = "cxAlertMetric";
+    return card;
+}
+
+async function refreshAlerts() {
+    if (!currentUser || pendingVersion === revision || !$("staffDashboard")) return;
+    const version = revision;
+    pendingVersion = version;
+    try {
+        const rows = await getAlerts("open");
+        if (version !== revision) return;
+        const next = rows.filter(row =>
+            ["terkirim", "diterima", "menuju_lokasi"].includes(statusOf(row)));
+        if (alertState === "ready" && JSON.stringify(next) === JSON.stringify(activeAlerts)) return;
+        activeAlerts = next;
+        alertState = "ready";
+    } catch (error) {
+        if (version !== revision) return;
+        if (error.status === 401) return goToLogin();
+        alertState = "error";
+    } finally {
+        if (pendingVersion === version) pendingVersion = null;
+    }
+    const old = $("cxAlertMetric");
+    if (old) old.replaceWith(alertMetric());
+    else $("staffMetrics").prepend(alertMetric());
+    records = [...activeAlerts.map(sigapRecord), ...records.filter(row => !row.isSigap)];
+    renderList();
+}
+
 async function refresh() {
     if (loading || !currentUser || !$("staffDashboard")) return;
 
@@ -373,7 +423,7 @@ async function refresh() {
     }
 
     try {
-        const [reports, alerts, guests, attendance] =
+        const [reports, guests, attendance] =
             await Promise.all([
                 request(
                     role === "admin"
@@ -381,12 +431,6 @@ async function refresh() {
                         : "/security/reports?limit=100",
                     ["items", "reports"],
                     "Laporan"
-                ),
-
-                request(
-                    "/sigap?scope=open",
-                    ["alerts"],
-                    "SIGAP"
                 ),
 
                 role === "security"
@@ -416,28 +460,8 @@ async function refresh() {
             row => ["dikirim", "diproses"].includes(statusOf(row))
         );
 
-        const activeAlerts = (alerts || []).filter(
-            row => [
-                "terkirim", "diterima", "menuju_lokasi"
-            ].includes(statusOf(row))
-        );
-
-        const waitingAlerts = alerts === null
-            ? "—"
-            : activeAlerts.filter(
-                row => statusOf(row) === "terkirim"
-            ).length;
-
         const metrics = $("staffMetrics");
-
-        metrics.replaceChildren();
-
-        metrics.append(metric(
-            "SIGAP Aktif",
-            alerts === null ? "—" : activeAlerts.length,
-            waitingAlerts + " menunggu respons",
-            "alert", "red", "sigap.html"
-        ));
+        metrics.replaceChildren(alertMetric());
 
         if (role === "admin") {
             metrics.append(
@@ -542,8 +566,7 @@ async function refresh() {
 
         $("staffFeedback").textContent = errors.length
             ? "Ringkasan belum lengkap. " + errors.join(" · ")
-            : records.length +
-              " laporan aktif dimuat. SIGAP ditampilkan paling atas.";
+            : "SIGAP ditampilkan paling atas.";
 
         $("staffUpdated").textContent =
             "Pembaruan: " + formatDate(new Date()) +
@@ -564,6 +587,8 @@ export function initStaffDashboard(user) {
     $("homeContent").classList.toggle("cx-staff-home", isStaff);
 
     if (!isStaff) {
+        stopWatching?.();
+        stopWatching = null;
         currentUser = null;
         revision++;
 
@@ -585,6 +610,8 @@ export function initStaffDashboard(user) {
 
     if (changed || !$("staffDashboard")) {
         revision++;
+        activeAlerts = [];
+        alertState = "loading";
         records = [];
         filter = "all";
 
@@ -593,6 +620,8 @@ export function initStaffDashboard(user) {
         createDashboard(user);
     }
 
+    refreshAlerts();
+    if (!stopWatching) stopWatching = watchAlerts(refreshAlerts, 3000);
     refresh();
 
     if (timer === null) {

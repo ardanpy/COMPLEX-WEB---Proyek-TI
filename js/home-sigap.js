@@ -1,3 +1,4 @@
+import { getAlerts, watchAlerts } from "./sigap-live.js";
 import { api } from "./api.js";
 import { goToLogin } from "./logout.js";
 
@@ -47,7 +48,8 @@ function syncButton() {
                 : "Minta bantuan darurat";
 
     button.setAttribute("aria-label", description);
-    button.title = description;
+    if (active) button.setAttribute("aria-label", "SIGAP: " + $("homeSigapState").textContent);
+    button.title = active ? $("homeSigapState").textContent : description;
 }
 
 function renderMine(alerts) {
@@ -59,11 +61,32 @@ function renderMine(alerts) {
 
     const latest = current || alerts[0];
 
-    $("homeSigapState").textContent = latest
+    const text = latest
         ? statusLabels[latest.status_raw] || "Status tersedia"
         : "Tidak ada permintaan darurat aktif.";
 
+    showStatus(text, active || Boolean(latest));
     syncButton();
+}
+
+function showStatus(text, visible) {
+    const state = $("homeSigapState");
+    state.setAttribute("role", "status");
+    if (state.textContent !== text) state.textContent = text;
+    const button = $("homeSigapOpen");
+    if (visible && (state.offsetWidth < 5 || state.offsetHeight < 5 || getComputedStyle(state).visibility === "hidden" || getComputedStyle(state).opacity === "0") && button) {
+        // Some compact layouts hide the original description.
+        let note = $("cxResidentSigapNotice");
+        if (!note) {
+            note = document.createElement("p");
+            note.id = "cxResidentSigapNotice";
+            note.setAttribute("role", "status");
+            $("homeSigapResident").after(note);
+        }
+        if (note.textContent !== text) note.textContent = text;
+    } else {
+        $("cxResidentSigapNotice")?.remove();
+    }
 }
 
 function renderAdmin(alerts) {
@@ -111,23 +134,15 @@ async function refreshSigap() {
     const currentRevision = revision;
 
     try {
-        const data = await api(
-            currentRole === "admin"
-                ? "/sigap?scope=open"
-                : "/sigap?scope=mine"
-        );
+        const alerts = await getAlerts(currentRole === "admin" ? "open" : "mine");
 
         if (currentRevision !== revision ||
             currentRole !== role) return;
 
-        if (!Array.isArray(data.alerts)) {
-            throw new Error("Respons SIGAP tidak valid.");
-        }
-
         if (currentRole === "admin") {
-            renderAdmin(data.alerts);
+            renderAdmin(alerts);
         } else {
-            renderMine(data.alerts);
+            renderMine(alerts);
 
             if (uncertain) {
                 uncertain = false;
@@ -153,8 +168,7 @@ async function refreshSigap() {
             $("homeSigapAdminStatus").textContent =
                 "Gagal memperbarui peringatan. Data mungkin tidak terbaru.";
         } else {
-            $("homeSigapState").textContent =
-                "Status belum dapat diperbarui. Hubungi petugas jika diperlukan.";
+            showStatus("Status belum dapat diperbarui. Hubungi petugas jika diperlukan.", true);
         }
     } finally {
         loading = false;
@@ -253,12 +267,6 @@ export function initHomeSigap(userRole) {
     refreshSigap();
 
     if (timer === null) {
-        timer = window.setInterval(() => {
-            if (!document.hidden) refreshSigap();
-        }, 10000);
-
-        document.addEventListener("visibilitychange", () => {
-            if (!document.hidden) refreshSigap();
-        });
+        timer = watchAlerts(refreshSigap, 5000);
     }
 }

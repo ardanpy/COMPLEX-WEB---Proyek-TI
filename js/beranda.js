@@ -1,6 +1,6 @@
-import { initStaffDashboard } from "./staff-dashboard.js?v=1";
+import { initStaffDashboard } from "./staff-dashboard.js?v=2";
 import { api } from "./api.js";
-import { initHomeSigap } from "./home-sigap.js?v=4";
+import { initHomeSigap } from "./home-sigap.js?v=5";
 import { goToLogin } from "./logout.js";
 
 const byId = id => document.getElementById(id);
