@@ -1,3 +1,4 @@
+import { mountNotices, updateNotices, clearNotices } from "./sigap-notices.js";
 import { getAlerts, watchAlerts } from "./sigap-live.js";
 
 import { api } from "./api.js";
@@ -175,6 +176,7 @@ function createDashboard(user) {
     `;
 
     $("homeContent").prepend(panel);
+    mountNotices($("staffMetrics"), user);
 
     $("staffGreeting").textContent =
         "Halo, " + (user.full_name || "Petugas CompleX");
@@ -381,6 +383,7 @@ async function refreshAlerts() {
         if (version !== revision) return;
         const next = rows.filter(row =>
             ["terkirim", "diterima", "menuju_lokasi"].includes(statusOf(row)));
+        updateNotices(next);
         if (alertState === "ready" && JSON.stringify(next) === JSON.stringify(activeAlerts)) return;
         activeAlerts = next;
         alertState = "ready";
@@ -388,6 +391,7 @@ async function refreshAlerts() {
         if (version !== revision) return;
         if (error.status === 401) return goToLogin();
         alertState = "error";
+        updateNotices(null);
     } finally {
         if (pendingVersion === version) pendingVersion = null;
     }
@@ -587,6 +591,7 @@ export function initStaffDashboard(user) {
     $("homeContent").classList.toggle("cx-staff-home", isStaff);
 
     if (!isStaff) {
+        clearNotices();
         stopWatching?.();
         stopWatching = null;
         currentUser = null;

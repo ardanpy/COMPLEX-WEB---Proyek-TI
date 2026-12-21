@@ -1,0 +1,65 @@
+.notif-dot.cx-unread {
+    position: absolute;
+    top: -2px !important;
+    right: -3px !important;
+    box-sizing: border-box;
+    width: auto !important;
+    min-width: 20px;
+    height: 20px !important;
+    padding: 0 4px;
+    border: 2px solid white;
+    border-radius: 12px !important;
+    background: #bd1836 !important;
+    color: white;
+    font: 700 11px/16px system-ui, sans-serif;
+    text-align: center;
+    pointer-events: none;
+}
+.cx-alert-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    grid-column: 1 / -1;
+}
+.cx-alert-bar > a:not([hidden]), .cx-alert-bar > button {
+    box-sizing: border-box;
+    padding: 12px 16px;
+    min-height: 44px;
+    border-radius: 14px;
+    font: 700 0.925rem/1.4 system-ui, sans-serif;
+    cursor: pointer;
+}
+.cx-alert-bar > a[hidden] { display: none !important; }
+.cx-alert-bar > a:not([hidden]) {
+    flex: 1 1 280px;
+    background: #fff1f2;
+    border: 1px solid #fda4af;
+    color: #991b32;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.cx-alert-bar > button {
+    background: white;
+    border: 1px solid #b7ccdf;
+    color: #174474;
+}
+.cx-alert-bar > button[aria-pressed="true"] {
+    background: #e7faf3;
+    color: #075f4c;
+    border-color: #82cfbb;
+}
+@media (max-width: 540px) {
+    .cx-alert-bar > button { width: 100%; }
+}
+.cx-alert-bar .cx-alarm-note {
+    flex-basis: 100%;
+    text-align: end;
+    font: 500 0.875rem/1.45 system-ui, sans-serif;
+    color: #344968;
+}
+.cx-alert-bar .cx-alarm-note:empty { display: none; }
+.cx-alert-bar > button:disabled { cursor: default; opacity: .65; }
+.cx-alert-bar > button:focus-visible { outline: 3px solid #226cc0; outline-offset: 2px; }

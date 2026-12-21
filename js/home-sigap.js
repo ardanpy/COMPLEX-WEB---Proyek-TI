@@ -1,3 +1,4 @@
+import { residentNotice } from "./sigap-notices.js";
 import { getAlerts, watchAlerts } from "./sigap-live.js";
 import { api } from "./api.js";
 import { goToLogin } from "./logout.js";
@@ -60,6 +61,7 @@ function renderMine(alerts) {
     active = Boolean(current);
 
     const latest = current || alerts[0];
+    residentNotice(latest);
 
     const text = latest
         ? statusLabels[latest.status_raw] || "Status tersedia"

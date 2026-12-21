@@ -66,6 +66,10 @@ async function start() {
     const main = document.querySelector("main");
     if (main) main.inert = false;
     window.CX.ready = true;
+    if (["admin", "security"].includes(profile.role) && page !== "beranda.html") {
+      import("./sigap-notices.js").then(module => module.watchStaffPage(profile, main))
+        .catch(() => console.warn("Pemantauan SIGAP tidak tersedia."));
+    }
   } catch (error) {
     if (error.status === 401) goToLogin();
     else {
