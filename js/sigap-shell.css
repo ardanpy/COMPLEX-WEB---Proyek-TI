@@ -1,0 +1,14 @@
+html,body {margin:0;height:100%;overflow:hidden}
+body {display:flex;flex-direction:column;font:15px/1.4 system-ui,sans-serif}
+[hidden] {display:none!important}
+iframe {display:block;border:0;flex:1 1 0;width:100%;min-height:0}
+section {background:#fff1f3;border-bottom:1px solid #f4b6be;color:#881931;display:flex;
+  flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px clamp(12px,3vw,42px);
+  max-height:38vh;overflow:auto}
+section div {flex:1 1 240px;overflow-wrap:anywhere}
+span {display:block;font-size:14px}
+a {color:inherit;font-weight:600;text-underline-offset:3px;padding:10px 0}
+button {border:0;background:#b31237;color:white;border-radius:12px;font:inherit;
+  font-weight:700;padding:10px 22px;min-height:44px;cursor:pointer}
+button:disabled {opacity:.65}
+@media(max-width:520px){section div{flex-basis:100%}button{margin-left:auto}}

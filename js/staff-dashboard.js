@@ -196,7 +196,11 @@ function createDashboard(user) {
         ? "Kelola akun"
         : "Buka Keamanan";
 
-    $("staffRefresh").onclick = () => { refreshAlerts(); refresh(); };
+    $("staffRefresh").onclick = () => {
+        if (window.parent.cxStaffFeed) window.parent.cxStaffFeed.refresh();
+        else refreshAlerts();
+        refresh();
+    };
 
     $("staffFilters").addEventListener("click", event => {
         const button = event.target.closest("[data-filter]");
@@ -379,7 +383,9 @@ async function refreshAlerts() {
     const version = revision;
     pendingVersion = version;
     try {
-        const rows = await getAlerts("open");
+        const feed = window.parent.cxStaffFeed;
+        const rows = feed ? feed.read(currentUser.id) : await getAlerts("open");
+        if (!rows) return;
         if (version !== revision) return;
         const next = rows.filter(row =>
             ["terkirim", "diterima", "menuju_lokasi"].includes(statusOf(row)));
@@ -625,13 +631,19 @@ export function initStaffDashboard(user) {
         createDashboard(user);
     }
 
+    // The top-level staff page redirects to the shell; avoid starting a second poll.
+    if (window === window.top) return;
+    if (!stopWatching && window.parent.cxStaffFeed) {
+        window.addEventListener("cx:sigap-sync", refreshAlerts);
+        stopWatching = () => window.removeEventListener("cx:sigap-sync", refreshAlerts);
+    }
     refreshAlerts();
-    if (!stopWatching) stopWatching = watchAlerts(refreshAlerts, 3000);
+    if (!stopWatching) stopWatching = watchAlerts(refreshAlerts, 4000);
     refresh();
 
     if (timer === null) {
         timer = setInterval(() => {
             if (!document.hidden) refresh();
-        }, 10000);
+        }, 30000);
     }
 }

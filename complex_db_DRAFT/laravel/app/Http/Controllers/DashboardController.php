@@ -269,6 +269,8 @@ class DashboardController extends Controller
         };
 
         return [
+            'viewer_id' => $request->attributes->get('auth')->id,
+            'viewer_role' => $request->attributes->get('auth')->role,
             'alerts' => $this->asUser(
                 $request,
                 fn () => Database::select(

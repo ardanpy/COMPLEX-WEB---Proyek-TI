@@ -269,6 +269,6 @@ export function initHomeSigap(userRole) {
     refreshSigap();
 
     if (timer === null) {
-        timer = watchAlerts(refreshSigap, 5000);
+        timer = watchAlerts(refreshSigap, 8000);
     }
 }
