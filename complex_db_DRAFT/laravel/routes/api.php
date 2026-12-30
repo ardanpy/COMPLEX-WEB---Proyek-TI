@@ -127,3 +127,8 @@ Route::middleware('session.auth')->prefix('messages')->group(function () {
     Route::post('/{contact}', [MessageController::class, 'send'])->whereUuid('contact');
     Route::post('/{contact}/read', [MessageController::class, 'read'])->whereUuid('contact');
 });
+
+Route::get('/gate/visits', [GuestController::class, 'ledger'])->middleware('session.auth:security,admin');
+Route::post('/gate/visits', [GuestController::class, 'manual'])->middleware('session.auth:security');
+Route::patch('/gate/visits/{id}', [GuestController::class, 'review'])->whereUuid('id')->middleware('session.auth:security');
+Route::get('/gate/arrival/{id}', [GuestController::class, 'arrival'])->whereUuid('id')->middleware('session.auth:warga');

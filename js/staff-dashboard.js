@@ -537,7 +537,7 @@ async function refresh() {
                     "Tamu Aktif",
                     guests?.length ?? "—",
                     "Kunjungan yang masih aktif",
-                    "guests", "purple", "keamanan.html"
+                    "guests", "purple", "keamanan.html?buku=1&filter=aktif"
                 ),
 
                 metric(

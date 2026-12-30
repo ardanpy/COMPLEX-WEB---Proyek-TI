@@ -1,0 +1,389 @@
+main {
+  --gap: 10px;
+  --control: 48px;
+  padding-block: 14px;
+}
+.card {
+  grid-template-columns: 43% 57%;
+  min-height: min(760px,calc(100dvh - 28px));
+}
+section {
+  width: min(100%,600px);
+  padding: 24px clamp(26px,3.6vw,52px);
+}
+.brand {
+  font-size: 1.55em;
+}
+h1 {
+  font-size: 1.65em;
+  margin: 12px 0;
+}
+.steps {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.steps span {
+  flex: 1;
+  font-size: 1rem;
+  color: #52617a;
+  border-bottom: 3px solid #dce6f3;
+  padding-bottom: 7px;
+}
+.steps [aria-current] {
+  color: #0f468f;
+  border-color: #1653a3;
+  font-weight: 700;
+}
+.field input,select {
+  font-size: 1rem;
+}
+select {
+  font: inherit;
+  font-size: 1rem;
+  background: #fff;
+  color: #10274a;
+  border: 1.5px solid #8396b0;
+  border-radius: 10px;
+  padding: .45em;
+  width: 100%;
+  min-height: 48px;
+}
+small {
+  font-size: 1rem;
+  font-weight: 400;
+  color: #52617a;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+.actions .secondary {
+  margin: 0;
+}
+#guestSessionStatus:not(:empty) {
+  background: #e4f7ed;
+  color: #145037;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 1rem;
+}
+#guestActiveInfo {
+  line-height: 1.6;
+}
+details {
+  margin-top: 8px;
+  padding: 0;
+  border-top: 1px solid #cedbed;
+  font-size: 1rem;
+}
+ul {
+  padding-left: 20px;
+}
+#btnGuestToLogin {
+  margin: 8px auto 0;
+  justify-content: center;
+  text-align: center;
+  font-size: 1rem;
+}
+#btnGuestCancel {
+  color: #92233d;
+  border-color: #bd8f9c;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+#guestSessionStatus:empty {
+  display: none;
+}
+#guestSessionStatus[data-error]:not(:empty) {
+  background: #fff1ef;
+  color: #87231c;
+}
+.hint {
+  font-size: 1rem;
+  color: #425973;
+  line-height: 1.45;
+}
+summary {
+  font-weight: bold;
+  min-height: 44px;
+  line-height: 1.5;
+  padding: 10px 0;
+  cursor: pointer;
+}
+details article h4 {
+  margin: 12px 0 4px;
+}
+details article p {
+  margin: 0 0 12px;
+}
+#guestBlock {
+  min-width: 0;
+  max-width: 100%;
+}
+#guestForm .field {
+  margin-bottom: 12px;
+}
+.extras {
+  display: flex;
+  gap: 0 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+details {
+  margin-top: 4px;
+  color: #104693;
+}
+details[open] {
+  flex: 1 0 100%;
+  min-width: 0;
+  color: #10274a;
+}
+details[open] > :last-child {
+  max-height: 35dvh;
+  overflow: auto;
+}
+#btnGuestToLogin {
+  margin-top: 0;
+}
+.hint {
+  margin: 8px 0 12px;
+}
+.row, .actions {
+  grid-template-columns: minmax(0,1fr) minmax(0,1.4fr);
+}
+@media (max-width:940px) {
+  main {
+    padding: 0;
+    --curve: 24px;
+  }
+  .card {
+    min-height: min(920px,100dvh);
+  }
+  section {
+    padding: 16px clamp(14px,4.5vw,28px) max(8px,env(safe-area-inset-bottom));
+  }
+  aside {
+    min-height: calc(clamp(44px, 100dvh - 610px, 104px) + var(--curve));
+  }
+  .brand {
+    font-size: 1.35em;
+    margin: 0;
+  }
+  h1 {
+    display: block;
+    font-size: 1.4em;
+    margin: 8px 0;
+  }
+  .steps {
+    margin-bottom: 12px;
+  }
+  .steps span {
+    flex: 1 1 auto;
+  }
+  .row,.actions {
+    gap: 8px;
+  }
+  .row label {
+    font-size: 1rem;
+  }
+}
+@media (max-height:800px), (max-width:940px) and (max-height:850px) {
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .brand {
+    font-size: 1.25rem;
+    gap: 7px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.3rem;
+    padding-left: 10px;
+    border-left: 1px solid #bdcde1;
+  }
+  section {
+    padding-block: 14px max(6px, env(safe-area-inset-bottom));
+  }
+  .field label {
+    margin-bottom: 3px;
+  }
+  #guestForm .field {
+    margin-bottom: 9px;
+  }
+  .steps {
+    margin-bottom: 10px;
+  }
+  #guestSessionStatus:not(:empty) {
+    padding: 6px 10px;
+    margin: 6px 0;
+  }
+}
+@media (max-height:740px) {
+  main {
+    --control: 44px;
+  }
+  .field label, .hint {
+    line-height: 1.3;
+    font-size: 1rem;
+  }
+  select {
+    min-height: var(--control);
+  }
+  header, .steps, #guestForm .field {
+    margin-bottom: 7px;
+  }
+  .steps span {
+    padding-bottom: 4px;
+  }
+  .hint {
+    margin: 4px 0 8px;
+  }
+  aside {
+    min-height: calc(24px + var(--curve, 0px));
+  }
+}
+@media (max-width:359px) {
+  .steps, .extras {
+    gap: 6px;
+  }
+  .row, .actions {
+    grid-template-columns: minmax(0,1fr) minmax(0,1.26fr);
+  }
+  .wide {
+    padding-inline: 4px;
+    font-size: 1rem;
+  }
+  .field input {
+    padding-inline: 8px;
+  }
+  section {
+    padding-inline: 12px;
+  }
+}
+@media (min-width:600px) and (max-width:940px) and (max-height:620px) {
+  #stage {
+    width: min(100%,1100px);
+  }
+  section {
+    width: 100%;
+    max-width: 820px;
+    padding: 8px 16px;
+  }
+  fieldset:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    column-gap: 12px;
+  }
+  #next, .actions {
+    grid-column: 1/-1;
+  }
+  .hint {
+    align-self: center;
+  }
+  .row {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 6px;
+  }
+  .field label, .wide {
+    font-size: 1rem;
+  }
+  .extras {
+    float: left;
+  }
+  .extras:has(details[open]) {
+    float: none;
+  }
+  details {
+    margin: 0;
+    border: none;
+  }
+  aside {
+    min-height: var(--curve,0px);
+  }
+}
+
+/* Desktop: pertahankan satu kolom formulir saat tinggi jendela terbatas. */
+@media (min-width:941px) {
+  .card {
+    grid-template-columns: 48% 52%;
+  }
+  section {
+    width: min(100%, 564px);
+    padding-inline: clamp(28px, 3.1vw, 46px);
+  }
+  .steps {
+    gap: 0;
+    text-align: center;
+  }
+  .steps span {
+    flex: 1 1 auto;
+  }
+  #guestForm .field input, #guestBlock {
+    padding-inline: 14px;
+  }
+  .row {
+    gap: 14px;
+  }
+  #btnGuestToLogin {
+    text-underline-offset: 3px;
+  }
+}
+@media (min-width:941px) and (max-height:660px) {
+  #stage {
+    width: min(100%, 1050px);
+  }
+  section {
+    padding-block: 10px;
+  }
+  header {
+    margin-bottom: 12px;
+  }
+  .steps {
+    margin-bottom: 12px;
+  }
+  #guestForm .field {
+    margin-bottom: clamp(7px, 10dvh - 50px, 12px);
+  }
+  .field label {
+    margin-bottom: 4px;
+  }
+  .field input, #guestBlock, .wide {
+    padding-block: 6px;
+  }
+  .hint {
+    margin: 0 0 10px;
+  }
+}
+@media (min-width:941px) and (max-height:580px) {
+  main {
+    padding-block: 6px;
+  }
+  .card {
+    min-height: calc(100dvh - 12px);
+  }
+  header, .steps, #guestForm .field {
+    margin-bottom: 6px;
+  }
+  section {
+    padding-block: 6px;
+  }
+  .field label {
+    margin-bottom: 2px;
+  }
+}

@@ -1,3 +1,4 @@
+import { prepareMenu, showPage } from "./navigation.js?v=cleanup1";
 import { initStaffDashboard } from "./staff-dashboard.js?v=3";
 import { api } from "./api.js";
 import { initHomeSigap } from "./home-sigap.js?v=6";
@@ -8,8 +9,6 @@ const status = byId("homeStatus");
 const content = byId("homeContent");
 const showAllEvents = byId("showAllEvents");
 const roleNames = { warga: "Warga", admin: "Admin", security: "Satpam" };
-const residentMenu = ["nav-lapor", "nav-kebersihan", "nav-fasilitas",
-  "nav-komunitas", "menuKebersihan", "menuFasilitas"];
 const dateFormat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
   timeZone: "Asia/Jakarta",
@@ -60,6 +59,7 @@ async function loadHome() {
   try {
     const home = await api("/home");
     const { user, stats, events, announcements } = home;
+    if (!await prepareMenu(user)) return;
     renderAnnouncements(announcements || []);
     byId("adminAccess").hidden = user.role !== "admin";
     const name = user.full_name;
@@ -73,12 +73,8 @@ async function loadHome() {
     }
     byId("cardIuran").style.display = user.role === "warga" ? "" : "none";
     if (user.role === "warga") {
-      const count = stats?.my_unpaid_dues ?? 0;
-      byId("duesStatus").textContent = count ? count + " tagihan belum lunas" : "Tidak ada tagihan belum lunas";
-    }
-    for (const id of residentMenu) {
-      const menu = byId(id);
-      menu.style.display = user.role === "security" ? "none" : "";
+      const count = Number(stats?.my_unpaid_dues);
+      byId("duesStatus").textContent = !Number.isFinite(count) ? "Lihat status tagihan" : count ? count + " tagihan belum lunas" : "Tidak ada tunggakan";
     }
     const schedule = events || [];
     renderEvents(schedule.slice(0, 3));
@@ -104,13 +100,14 @@ async function loadHome() {
         "cx-resident-home", user.role === "warga"
     );
 
-    byId("menuCepatTitle")
-        ?.closest("section")
-        ?.classList.add("cx-home-quick");
+    showPage();
     status.textContent = "";
   } catch (error) {
     if (error.status === 401) goToLogin();
-    else status.textContent = error.message;
+    else {
+      status.textContent = error.message;
+      showPage();
+    }
   }
 }
 

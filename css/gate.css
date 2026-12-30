@@ -1,0 +1,40 @@
+.cx-book {color:#18354c;font:400 1rem/1.55 Inter,system-ui,sans-serif;overflow-wrap:anywhere;min-width:0}
+.cx-book [hidden]{display:none!important}
+.cx-book h1,.cx-book h2{font-weight:700;margin:0;font-size:clamp(1.35rem,3vw,1.8rem)}
+.cx-book .gb-line,.cx-book .gb-totals{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.cx-book .gb-totals{margin:20px 0}
+.cx-book .gb-totals div,.cx-book .gb-panel,dialog.cx-book{background:white;border:1px solid #dde8ef;border-radius:18px;padding:clamp(15px,2vw,24px)}
+.cx-book .gb-totals div{flex:1 1 170px}
+.cx-book .gb-totals strong{display:block;font-size:1.7rem;color:#126b85}
+.cx-book article{padding:17px 0;border-top:1px solid #e5ebf1}
+.cx-book article div{flex:1 1 230px;min-width:0}
+.cx-book p{margin:5px 0}
+.cx-book small,.cx-book dt{font-size:.92rem;color:#50687d}
+.cx-book button,.cx-book input:not([type=checkbox]),.cx-book select{font:inherit;min-height:44px;border:1px solid #c6d6e2;border-radius:10px;padding:9px 13px;color:inherit;background:white;max-width:100%;box-sizing:border-box}
+.cx-book button{font-weight:600;cursor:pointer;color:#145c7c}
+.cx-book button:hover{box-shadow:0 0 0 2px #9bcfe4}
+.cx-book button:disabled{opacity:.5;cursor:default}
+.cx-book .gb-primary{background:#125da5;color:white;border-color:transparent}
+.cx-book .gb-danger,.cx-book [role=alert]{color:#9d2738}
+.cx-book .gb-tag{padding:5px 12px;border-radius:20px;background:#edf2f8;font-size:.94rem}
+.cx-book .menunggu_verifikasi{background:#fff2d6;color:#80500a}
+.cx-book .aktif{color:#136147;background:#def8ef}
+.cx-book label{display:block;min-width:0;margin-bottom:12px}
+.cx-book input:not([type=checkbox]),.cx-book select{display:block;width:100%;margin-top:5px}
+.cx-book input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
+dialog.cx-book{width:min(92vw,500px);max-height:88dvh;margin:auto;overflow:auto;box-sizing:border-box}
+dialog.cx-book::backdrop{background:rgba(16,36,56,.52)}
+.cx-book dl{display:grid;grid-template-columns:36% 1fr;gap:9px;margin:20px 0}
+.cx-book dd{margin:0;font-weight:600}
+.cx-book form{margin-top:16px}
+.cx-book form .gb-line{margin-top:18px}
+@media(max-width:580px){.cx-book .gb-totals{gap:6px}.cx-book .gb-totals div{flex:1 1 80px;padding:10px;font-size:.88rem}.cx-book .gb-line label{width:100%}.cx-book article div{flex-basis:100%}}
+
+dialog.cx-book.gb-manual{width:min(94vw,760px);max-height:94dvh}
+.gb-manual form .gb-line{justify-content:flex-end;margin-top:8px}
+.gb-manual form p{color:#32546b}
+@media(min-width:680px){
+  .gb-manual form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+  .gb-manual form label{margin:0}
+  .gb-manual form p,.gb-manual form .gb-line{grid-column:1/-1;margin:0}
+}

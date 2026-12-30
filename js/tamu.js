@@ -1,3 +1,4 @@
+import { watchGate, readGate } from "./gate-sync.js?v=1";
 import { api } from "./api.js";
 
 const byId = id => document.getElementById(id);
@@ -9,8 +10,59 @@ const block = byId("guestBlock");
 const date = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta",
 });
-const labels = { aktif: "Aktif", selesai: "Selesai", dibatalkan: "Dibatalkan", kedaluwarsa: "Kedaluwarsa" };
+const labels = { menunggu_verifikasi: "Menunggu verifikasi", ditolak: "Ditolak", aktif: "Aktif", selesai: "Selesai", dibatalkan: "Dibatalkan", kedaluwarsa: "Kedaluwarsa" };
 let active = null;
+
+const one = byId("one");
+const two = byId("two");
+let busy = false;
+let revision = 0;
+const sync = watchGate(refreshVisit,
+  () => Boolean(active) && !busy && retry.hidden,
+  () => active?.status === "aktif" ? 4000 : 3000);
+
+function step(second, focus = true) {
+  one.hidden = one.disabled = second;
+  two.hidden = two.disabled = !second;
+  byId(second ? "first" : "second").removeAttribute("aria-current");
+  byId(second ? "second" : "first").setAttribute("aria-current", "step");
+  if (focus) (second ? block : byId("guestName")).focus();
+}
+
+function notice(text, error = false) {
+  feedback.textContent = text;
+  feedback.toggleAttribute("data-error", error);
+  if (text) feedback.focus();
+}
+
+function validStep(panel) {
+  for (const field of panel.querySelectorAll("input, select")) {
+    field.setCustomValidity(field.required && !field.value.trim() ? "Lengkapi bagian ini." : "");
+    if (!field.reportValidity()) return false;
+  }
+  return true;
+}
+
+function forward() {
+  if (busy || !validStep(one)) return;
+  notice("");
+  step(true);
+}
+
+form.addEventListener("input", event => event.target.setCustomValidity?.(""));
+form.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.isComposing && two.hidden && event.target.tagName === "INPUT") {
+    event.preventDefault();
+    forward();
+  }
+});
+byId("next").addEventListener("click", forward);
+byId("prev").addEventListener("click", () => {
+  if (!busy) {
+    notice("");
+    step(false);
+  }
+});
 
 function render(home) {
   const selected = block.value;
@@ -19,11 +71,14 @@ function render(home) {
   block.value = selected;
   if (block.selectedIndex < 0) block.selectedIndex = 0;
 
-  active = home.my_reports.find(report => report.is_active);
+  active = home.my_reports.find(report => report.is_active || (report.status === "menunggu_verifikasi" && report.seconds_left > 0));
   activeBox.hidden = !active;
   form.hidden = Boolean(active);
+  byId("btnGuestCancel").hidden = active?.status !== "menunggu_verifikasi";
   if (active) {
-    byId("guestActiveInfo").textContent = "Kunjungan ke " + active.host_block + " No. " +
+    form.reset();
+    step(false, false);
+    byId("guestActiveInfo").textContent = active.status === "menunggu_verifikasi" ? "Menunggu verifikasi. Tunjukkan identitas Anda kepada Satpam di gerbang." : "Disetujui. Kunjungan ke " + active.host_block + " No. " +
       active.host_house + " tercatat hingga " + date.format(new Date(active.valid_until)) + " WIB.";
   }
 
@@ -31,7 +86,7 @@ function render(home) {
   history.replaceChildren();
   for (const report of home.my_reports) {
     const item = document.createElement("li");
-    const label = report.status === "aktif" && !report.is_active ? "Kedaluwarsa" : labels[report.status];
+    const label = ["menunggu_verifikasi","aktif"].includes(report.status) && !report.seconds_left ? "Kedaluwarsa" : labels[report.status];
     item.textContent = report.host_block + " No. " + report.host_house + " · " +
       date.format(new Date(report.visit_start)) + " WIB · " + label;
     history.append(item);
@@ -62,39 +117,72 @@ async function load(renew = false) {
   }
 }
 
+function requestRefresh(text) {
+  activeBox.hidden = form.hidden = true;
+  retry.hidden = false;
+  notice(text, true);
+}
+
 async function initialize() {
+  if (busy) return;
+  busy = true;
   retry.hidden = true;
   try {
     await load(true);
-    feedback.textContent = "";
+    notice("");
   } catch (error) {
-    feedback.textContent = error.message;
-    retry.hidden = false;
+    requestRefresh(error.message);
+  } finally {
+    busy = false;
   }
 }
 
 async function write(button, action, success) {
-  byId("btnGuestEnd").disabled = byId("btnGuestCancel").disabled = byId("btnGuestSubmit").disabled = true;
+  if (busy) return;
+  ++revision;
+  busy = true;
+  const buttons = ["btnGuestEnd", "btnGuestCancel", "btnGuestSubmit", "prev"].map(byId);
+  buttons.forEach(item => { item.disabled = true; });
+  notice("");
   try {
     await action();
-    if (button === byId("btnGuestSubmit")) form.reset();
-    feedback.textContent = success;
-    await load();
+    sync.changed();
+    if (button === byId("btnGuestSubmit")) {
+      form.reset();
+      step(false, false);
+    }
+    try {
+      await load();
+      notice(success);
+    } catch {
+      requestRefresh(success + " Muat ulang status kunjungan.");
+    }
   } catch (error) {
-    feedback.textContent = error.message;
     if (error.status === 401) {
-      activeBox.hidden = form.hidden = true;
-      retry.hidden = false;
+      requestRefresh(error.message);
     } else if (error.status === 404 || error.status === 409) {
-      await load().catch(() => { retry.hidden = false; });
+      try {
+        await load();
+        notice(error.message, true);
+      } catch {
+        requestRefresh(error.message);
+      }
+    } else if (!error.status || error.status >= 500) {
+      requestRefresh("Status belum dapat dipastikan. Coba lagi untuk memeriksa kunjungan.");
+    } else {
+      notice(error.message, true);
     }
   } finally {
-    byId("btnGuestEnd").disabled = byId("btnGuestCancel").disabled = byId("btnGuestSubmit").disabled = false;
+    busy = false;
+    buttons.forEach(item => { item.disabled = false; });
   }
 }
 
 form.addEventListener("submit", event => {
   event.preventDefault();
+  if (busy || form.hidden || active) return;
+  if (two.hidden) return forward();
+  if (!validStep(two)) return;
   const fields = {
     name: "guestName", address: "guestAddress", block_id: "guestBlock", house: "guestHouse",
     host_name: "guestHost", purpose: "guestPurpose", phone: "guestPhone", plate: "guestPlate",
@@ -103,7 +191,7 @@ form.addEventListener("submit", event => {
   write(byId("btnGuestSubmit"), () => api("/guest/report", { body }), "Laporan kunjungan terkirim ke pos keamanan.");
 });
 
-for (const [id, status] of [["btnGuestEnd", "selesai"], ["btnGuestCancel", "dibatalkan"]]) {
+for (const [id, status] of [["btnGuestCancel", "dibatalkan"]]) {
   const button = byId(id);
   button.addEventListener("click", () => {
     if (!active) return;
@@ -112,5 +200,29 @@ for (const [id, status] of [["btnGuestEnd", "selesai"], ["btnGuestCancel", "diba
   });
 }
 
+async function refreshVisit() {
+  if (!active || busy || document.hidden || !retry.hidden) return;
+  const ticket = revision;
+  const old = active;
+  try {
+    const home = await readGate("/guest/home");
+    if (ticket !== revision || busy || active !== old) return;
+    const current = home.my_reports.find(r => r.id === old.id);
+    if (current && old.status === current.status &&
+        (current.is_active || (current.status === "menunggu_verifikasi" && current.seconds_left > 0))) {
+      if (feedback.hasAttribute("data-error")) notice("");
+      return;
+    }
+    render(home);
+    const status = current?.status;
+    notice(active ? "" : status === "ditolak" ? "Pengajuan ditolak. Silakan hubungi Satpam." :
+      status === "selesai" ? "Kunjungan selesai." : "Pengajuan tidak lagi aktif.", status === "ditolak");
+  } catch (error) {
+    if (ticket !== revision || busy) return;
+    if (error.status === 401) requestRefresh(error.message);
+    else if (feedback.textContent !== error.message) notice(error.message, true);
+    return error;
+  }
+}
 retry.addEventListener("click", initialize);
 initialize();

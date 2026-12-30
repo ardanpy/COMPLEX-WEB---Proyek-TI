@@ -14,9 +14,7 @@
 
 #homeContent.cx-staff-home > .row-cards,
 #homeContent.cx-staff-home #homeSigapAdmin,
-#homeContent.cx-staff-home #adminAccess,
-#homeContent.cx-staff-home .cx-home-quick,
-#homeContent.cx-staff-home section:has(#menuCepatTitle) {
+#homeContent.cx-staff-home #adminAccess {
     display: none !important;
 }
 

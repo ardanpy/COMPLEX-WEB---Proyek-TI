@@ -15,136 +15,23 @@
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/keamanan.css" />
 
-    <script type="module" src="js/navigation.js"></script>
-    <link rel="stylesheet" href="css/navigation-v2.css?v=simple-header-1" />
-</head>
+    <script type="module" src="js/navigation.js?v=cleanup1"></script>
+    <link rel="stylesheet" href="css/navigation-v2.css?v=cleanup1" />
+    <link rel="stylesheet" href="css/complex-presentasi.css?v=1">
+  </head>
 
-  <body class="dashboard-body security-page">
-    <aside class="sidebar" id="sidebar" aria-label="Menu utama">
-      <a class="sidebar-logo cx-shell-brand" href="beranda.html" aria-label="CompleX - halaman utama">
-        <span class="sidebar-logo-icon" aria-hidden="true">
-          <img class="sidebar-logo-image" src="assets/complex-houselogo.png" alt="" width="34" height="25" />
-        </span>
-        <span class="sidebar-logo-text"><span class="sidebar-logo-main">Comple</span><span class="sidebar-logo-accent">X</span></span>
-      </a>
-
-      <nav class="sidebar-nav" aria-label="Navigasi utama">
-        <a href="beranda.html" class="sidebar-nav-item" id="nav-beranda">
-          <span data-icon="home"></span>Beranda
-        </a>
-        <a
-          href="keamanan.html"
-          class="sidebar-nav-item active"
-          id="nav-keamanan"
-          aria-current="page"
-        >
-          <span data-icon="shield"></span>Keamanan
-        </a>
-        <a
-          href="sigap.html"
-          class="sidebar-nav-item sigap-nav-item"
-          id="nav-sigap"
-        >
-          <span data-icon="alert"></span>SIGAP
-        </a>
-        <a href="komunitas.html" class="sidebar-nav-item" id="nav-komunitas">
-          <span data-icon="users"></span>Komunitas
-        </a>
-        <a href="lapor.html" class="sidebar-nav-item" id="nav-lapor">
-          <span data-icon="file"></span>Lapor
-        </a>
-        <a href="kebersihan.html" class="sidebar-nav-item" id="nav-kebersihan">
-          <span data-icon="bin"></span>Kebersihan
-        </a>
-        <a href="fasilitas.html" class="sidebar-nav-item" id="nav-fasilitas">
-          <span data-icon="grid"></span>Fasilitas
-        </a>
-        <a href="notifikasi.html" class="sidebar-nav-item" id="nav-notifikasi">
-          <span data-icon="bell"></span>Notifikasi
-        </a>
-        <a href="profil.html" class="sidebar-nav-item" id="nav-profil">
-          <span data-icon="user"></span>Profil
-        </a>
-      </nav>
-
-      <div class="sidebar-footer">
-        <a
-          href="index.html"
-          class="sidebar-nav-item sidebar-logout"
-          id="nav-logout"
-        >
-          <span data-icon="logout"></span>Logout
-        </a>
-      </div>
-    </aside>
-
-    <div class="dashboard-main">
-      <header class="topbar">
-        <div class="topbar-search">
-          <svg
-            class="search-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <circle cx="10.5" cy="10.5" r="7.5"></circle>
-            <path d="m16 16 5 5"></path>
-          </svg>
-
-          <input
-            type="search"
-            id="topSearch"
-            class="topbar-search-input"
-            placeholder="Cari menu, misalnya Komunitas…"
-            list="securityMenuOptions"
-            aria-label="Cari menu lalu tekan Enter"
-          />
-          <datalist id="securityMenuOptions"></datalist>
-        </div>
-
-        <div class="topbar-actions">
-          <a
-            href="pesan.html"
-            class="topbar-action-btn"
-            id="btnMsg"
-            aria-label="Pesan"
-            title="Pesan"
-          >
-            <span data-icon="mail"></span>
-          </a>
-
-          <a
-            href="notifikasi.html"
-            class="topbar-action-btn"
-            id="btnNotif"
-            aria-label="Notifikasi"
-          >
-            <span data-icon="bell"></span>
-          </a>
-
-          <a
-            href="profil.html"
-            class="topbar-action-btn"
-            aria-label="Pengaturan profil"
-          >
-            <span data-icon="settings"></span>
-          </a>
-
-          <a href="profil.html" class="topbar-avatar" id="btnAvatar">
-            <span class="avatar-circle"><span data-icon="user"></span></span>
-            <span class="topbar-username" id="topbarUsername">Pengguna</span>
-          </a>
-        </div>
-      </header>
+  <body class="dashboard-body cx-shell cx-shell-frame cx-loading security-page">
+    <div id="cxBoot" role="status">
+      <img src="assets/complex-houselogo.png" width="34" height="25" alt="">
+      <span>Memuat halaman…</span>
+      <a href="">Muat ulang</a>
+      <noscript>Aktifkan JavaScript untuk membuka COMPLEX.</noscript>
+    </div>
+    <aside class="sidebar cx-shell-sidebar" id="sidebar" aria-label="Menu utama"></aside>
+    <div class="dashboard-main cx-shell-content">
+      <header class="topbar cx-shell-top" role="banner"></header>
 
       <main inert class="dashboard-content security-content">
-        <nav class="breadcrumb" aria-label="Lokasi halaman">
-          <a href="beranda.html" class="breadcrumb-link">Beranda</a>
-          <span class="breadcrumb-sep">/</span>
-          <span aria-current="page">Keamanan</span>
-        </nav>
 
         <section class="security-page-heading">
           <div>
@@ -481,7 +368,7 @@
       role="status"
       aria-live="polite"
     ></div>
-    <script type="module" src="js/dashboard.js?v=7"></script>
+    <script type="module" src="js/dashboard.js?v=cleanup1"></script>
 
     <dialog class="security-modal"
       id="guardScheduleDialog"
@@ -542,7 +429,5 @@
         </div>
       </form>
     </dialog>
-
-    <script type="module" src="js/navigation-v2.js?v=remove-settings-2"></script>
 </body>
 </html>

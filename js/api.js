@@ -1,14 +1,36 @@
 const csrfKey = "cx_api_csrf";
+const backupKey = "cx_csrf_tab_" + (location.port || "default");
+const cookieOptions = "; Path=/; SameSite=Strict" + (location.protocol === "https:" ? "; Secure" : "");
+let pinned = "";
+
+function backup() {
+  return document.cookie.split(/;\s*/).find(v => v.startsWith(backupKey + "="))?.slice(backupKey.length + 1) || "";
+}
+function readToken() {
+  const tab = sessionStorage.getItem(csrfKey);
+  const saved = localStorage.getItem(csrfKey);
+  const fallback = backup();
+  if (tab && (fallback || saved) && tab !== (fallback || saved)) return "";
+  const token = tab || saved || fallback;
+  if (!tab && !saved && token) sessionStorage.setItem(csrfKey,token);
+  return token || "";
+}
+pinned = readToken();
 
 export function saveCsrf(token, remember) {
+  if (!/^[A-Za-z0-9_-]{32}$/.test(token)) throw new Error("Respons sesi tidak lengkap.");
   clearCsrf();
-  const storage = remember ? localStorage : sessionStorage;
-  storage.setItem(csrfKey, token);
+  (remember ? localStorage : sessionStorage).setItem(csrfKey, token);
+  // Session-only fallback for a newly opened tab. Never read or modify sid.
+  document.cookie = backupKey + "=" + token + cookieOptions;
+  pinned = token;
 }
 
 export function clearCsrf() {
+  pinned = "";
   sessionStorage.removeItem(csrfKey);
   localStorage.removeItem(csrfKey);
+  document.cookie = backupKey + "=; Max-Age=0" + cookieOptions;
 }
 
 export async function api(path, { body, csrf, method = body === undefined ? "GET" : "POST" } = {}) {
@@ -16,8 +38,11 @@ export async function api(path, { body, csrf, method = body === undefined ? "GET
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (csrf) {
-    headers["X-CSRF-Token"] = sessionStorage.getItem(csrfKey)
-      || localStorage.getItem(csrfKey) || "";
+    const token = readToken();
+    if (!token || token !== pinned || new URL(path, location.href).origin !== location.origin) {
+      throw Object.assign(new Error("Sesi berubah atau token tidak tersedia. Masuk kembali di tab ini."), {status:403});
+    }
+    headers["X-CSRF-Token"] = token;
   }
 
   let response;

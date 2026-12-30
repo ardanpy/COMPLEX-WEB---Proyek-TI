@@ -1,0 +1,34 @@
+body.cx-shell main.fees{display:grid;align-content:start;gap:20px;min-width:0;color:#142f4b;font-size:16px;line-height:1.5}
+.fees [hidden]{display:none!important}
+.fees :is(h1,h2,h3,strong,p){margin:0;overflow-wrap:anywhere}
+.fees h1{font-size:clamp(26px,3vw,34px)}
+.fees h2{font-size:22px}
+.fees h3,.fees strong{font-size:18px}
+.fees p,.fees .balance span{color:#4c6077}
+.fees .fee-top,.fees .pager{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.fees .balance,.fees .tools,.fees .admin-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:16px}
+.fees .balance>div,.fees .ledger,.fees #makeBill{border-radius:18px;background:#fff;border:1px solid #dfe6ef;padding:clamp(16px,2vw,26px);min-width:0}
+.fees .balance strong{display:block;font-size:clamp(21px,2vw,27px);margin-top:4px}
+.fees .balance>div:first-child{background:#113d72;color:white}
+.fees .balance>div:first-child span{color:#dcecff}
+.fees .balance>div:last-child strong,.fees .ok{color:#08614f}
+.fees .ledger,.fees form,.fees label,.fees article{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.fees label{font-weight:600;gap:6px}
+.fees :is(input,select,textarea,button,summary,.form-input){font:inherit;font-size:16px;box-sizing:border-box;padding:10px 13px;min-height:46px;height:auto;background:white;border:1px solid #bdccdd;border-radius:10px;color:#18334e;max-width:100%;min-width:0}
+.fees :is(input,select,textarea){width:100%;font-weight:400}
+.fees :is(button,summary,a){width:fit-content;color:#154e88;font-weight:700;cursor:pointer}
+.fees button:disabled{cursor:default;opacity:.6}
+.fees button.primary{background:#145a9f;color:#fff;border-color:#145a9f}
+.fees button:hover:not(:disabled),.fees summary:hover{box-shadow:0 0 0 3px #d7eaff}
+.fees .empty{text-align:center;background:#f5f8fd;border-radius:14px;padding:32px 12px}
+.fees article{border-top:1px solid #dce5ef;padding:20px 0}
+.fees .amount{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.fees .pill{font-weight:600;font-size:15px;padding:5px 12px;border-radius:20px;background:#def7ed}
+.fees .owed{color:#92461a;background:#fff2dc}
+.fees .waiting{color:#16518d;background:#e4f0ff}
+.fees #feeMsg,.fees details form{padding:16px;background:#e7f7ef;color:#0b5949;border-radius:12px}
+.fees details form{margin-top:12px;background:#f3f7fc;color:#143254}
+.fees .error{color:#a6273c}
+.fees .pager{justify-content:flex-start;gap:8px}
+@media(max-width:540px){.fees .balance{grid-template-columns:1fr 1fr;gap:8px}.fees .balance>div:first-child{grid-column:1/-1}.fees .balance>div{padding:13px}.fees .balance strong{font-size:19px}.fees .amount{gap:8px}.fees .pager button{padding:9px}.fees article .fee-top{align-items:start;flex-direction:column}}
+.fees #ledger:not([hidden]){display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}

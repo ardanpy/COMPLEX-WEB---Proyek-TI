@@ -228,7 +228,8 @@ class DashboardController extends Controller
         return $this->asUser($request, fn () => [
             'notifications' => Database::select('select n.id, initcap(n.category::text) as category,
                 coalesce(a.title, n.title) as title, coalesce(left(a.body, 200), n.body) as description,
-                n.link, n.created_at as "createdAt", r.read_at is not null as read'
+                n.link, case when n.source_key like \'arrival:%\' then split_part(n.source_key, \':\', 2) end as arrival,
+                n.source_key like \'gate:%\' as gate, n.created_at as "createdAt", r.read_at is not null as read'
                 .NotificationFeed::VISIBLE_RECIPIENTS.' order by n.created_at desc limit 100'),
             'unread' => NotificationFeed::unreadCount(),
         ]);

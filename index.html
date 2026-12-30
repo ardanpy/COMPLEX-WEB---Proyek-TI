@@ -1,197 +1,87 @@
 <!doctype html>
 <html lang="id">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>COMPLEX — Login | Satu aplikasi untuk warga komplek</title>
-    <meta
-      name="description"
-      content="Masuk ke COMPLEX, aplikasi terpadu untuk warga kompleks perumahan."
-    />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&amp;display=swap"
-    />
-    <link rel="stylesheet" href="css/style.css" />
-    <link rel="stylesheet" href="css/auth-brand-photo.css" />
-    <link rel="stylesheet" href="css/login-local.css" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Masuk | CompleX</title>
+    <meta name="description" content="Masuk ke CompleX untuk mengakses layanan warga Cluster Jati.">
+    <link rel="stylesheet" href="css/login-cluster.css?v=mobile3">
+    <link rel="stylesheet" href="css/complex-presentasi.css?v=1">
   </head>
-
-  <body class="auth-body auth-login-page">
-    <div class="auth-container">
-      <div class="auth-brand auth-brand-photo">
-        <div class="brand-content">
-          <div class="brand-logo">
-            <img
-              class="brand-logo-image"
-              src="assets/complex-houselogo.png"
-              alt="Simbol rumah COMPLEX"
-              width="64"
-              height="64"
-            />
-          </div>
-
-          <h1 class="brand-name">
-            <span class="brand-name-main">Comple</span
-            ><span class="brand-name-accent">X</span>
-          </h1>
-          <p class="brand-tagline">Satu aplikasi untuk warga komplek</p>
-
-          <div class="brand-features">
-            <div class="brand-feature-item">
-              <span class="brand-feature-icon">🏘️</span>
-              <span>Komunitas perumahan</span>
+  <body>
+    <main>
+      <div id="stage">
+        <div class="card">
+          <aside role="img" aria-label="Gerbang Cluster Jati"></aside>
+          <section aria-labelledby="title">
+            <div class="brand">
+              <i><img src="assets/complex-houselogo.png" alt="" width="344" height="252"></i>
+              <span>Comple<b>X</b></span>
             </div>
-            <div class="brand-feature-item">
-              <span class="brand-feature-icon">🛡️</span>
-              <span>Keamanan terpadu</span>
-            </div>
-            <div class="brand-feature-item">
-              <span class="brand-feature-icon">📋</span>
-              <span>Laporan mudah</span>
-            </div>
-            <div class="brand-feature-item">
-              <span class="brand-feature-icon">🔔</span>
-              <span>Notifikasi real-time</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="auth-form-panel">
-        <div class="auth-card">
-          <div class="auth-card-header">
-            <p class="auth-greeting">Hai, Selamat Datang 👋</p>
-            <h2 class="auth-title">Login</h2>
-            <p class="local-hint">
-              Masuk dengan akun yang dibuat oleh admin kompleks.
-            </p>
-          </div>
-
-          <form id="loginForm" class="auth-form" method="post">
-            <div class="form-group" id="fg-email">
-              <label for="loginEmail" class="form-label">
-                Email <span class="required-mark">*</span>
-              </label>
-              <input
-                type="email"
-                id="loginEmail"
-                name="email"
-                class="form-input"
-                placeholder="Masukkan email Anda"
-                autocomplete="email"
-                required
-              />
-              <span class="form-error" id="err-email"></span>
-            </div>
-
-            <div class="form-group" id="fg-pass">
-              <label for="loginPassword" class="form-label">
-                Password <span class="required-mark">*</span>
-              </label>
-              <div class="input-password-wrapper">
-                <input
-                  type="password"
-                  id="loginPassword"
-                  name="password"
-                  class="form-input"
-                  placeholder="Masukkan password Anda"
-                  autocomplete="current-password"
-                  required
-                />
-                <button
-                  type="button"
-                  class="toggle-password"
-                  id="toggleLoginPass"
-                  aria-label="Tampilkan/Sembunyikan password"
-                >
-                  <svg
-                    id="eyeIconLogin"
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
-                    ></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                  </svg>
-                </button>
+            <h1 id="title">Selamat datang</h1>
+            <p class="sub">Silakan masuk ke akun Anda.</p>
+            <form id="loginForm" method="post">
+              <div class="field" id="fg-email">
+                <label for="loginEmail">Email</label>
+                <input type="email" name="email" id="loginEmail" placeholder="nama@email.com"
+                  autocomplete="username" autocapitalize="none" spellcheck="false" required>
               </div>
-              <span class="form-error" id="err-pass"></span>
-            </div>
-
-            <div class="form-row-between">
-              <label class="checkbox-label" for="rememberMe">
-                <input type="checkbox" id="rememberMe" name="rememberMe" />
-                <span class="checkmark"></span>
-                <span class="checkbox-text">Ingat saya di perangkat ini</span>
-              </label>
-              <button type="button" class="link-btn" id="btnLupaPassword">
-                Lupa Password?
-              </button>
-            </div>
-
-            <button
-              type="submit"
-              id="btnSignIn"
-              class="btn btn-primary btn-block"
-            >
-              Sign In
-            </button>
-          </form>
-          <a class="btn btn-outline btn-block" id="btnGuestStart" href="tamu.html">Masuk sebagai tamu</a>
+              <div class="field" id="fg-pass">
+                <label for="loginPassword">Kata sandi</label>
+                <div class="box">
+                  <input type="password" name="password" id="loginPassword"
+                    placeholder="Masukkan kata sandi" autocomplete="current-password" required>
+                  <button type="button" id="toggleLoginPass" aria-controls="loginPassword" aria-label="Tampilkan kata sandi">
+                    <svg id="eyeIconLogin" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="options">
+                <label for="rememberMe"><input type="checkbox" name="rememberMe" id="rememberMe">Ingat saya</label>
+                <button type="button" class="textlink" id="btnLupaPassword">Lupa kata sandi?</button>
+              </div>
+              <button type="submit" class="wide primary" id="btnSignIn" disabled>Masuk</button>
+              <noscript>Aktifkan JavaScript untuk masuk.</noscript>
+            </form>
+            <a class="wide secondary" id="btnGuestStart" href="tamu.html">Masuk sebagai tamu</a>
+            <div id="toastNotif" role="alert"></div>
+          </section>
         </div>
       </div>
-    </div>
-
-    <dialog id="otpDialog" class="local-dialog" aria-labelledby="otpTitle">
+    </main>
+    <dialog id="otpDialog" aria-labelledby="otpTitle">
       <h2 id="otpTitle">Verifikasi akun</h2>
-      <form id="otpForm" class="auth-form" method="dialog">
-        <label class="form-label">
-          Email
-          <input class="form-input" id="otpEmail" type="email" autocomplete="email" required />
-        </label>
-        <label class="form-label" id="otpCodeField" hidden>
-          Kode OTP dari email
-          <input class="form-input" id="otpCode" inputmode="numeric" autocomplete="one-time-code"
-            pattern="[0-9]{6}" maxlength="6" disabled required />
-        </label>
+      <form id="otpForm" method="dialog">
+        <div class="field">
+          <label for="otpEmail">Email</label>
+          <input id="otpEmail" type="email" autocomplete="email" required>
+        </div>
+        <div class="field" id="otpCodeField" hidden>
+          <label for="otpCode">Kode OTP dari email</label>
+          <input id="otpCode" inputmode="numeric" autocomplete="one-time-code"
+            pattern="[0-9]{6}" maxlength="6" disabled required>
+        </div>
         <div id="newPasswordFields" hidden>
-          <label class="form-label">
-            Password baru
-            <input class="form-input" id="newPassword" type="password" autocomplete="new-password"
-              minlength="12" disabled required />
-          </label>
-          <label class="form-label">
-            Ulangi password baru
-            <input class="form-input" id="confirmPassword" type="password" autocomplete="new-password"
-              minlength="12" disabled required />
-          </label>
+          <div class="field">
+            <label for="newPassword">Kata sandi baru</label>
+            <input id="newPassword" type="password" autocomplete="new-password"
+              aria-describedby="passwordHint" minlength="12" disabled required>
+            <small id="passwordHint">Gunakan minimal 12 karakter.</small>
+          </div>
+          <div class="field">
+            <label for="confirmPassword">Ulangi kata sandi baru</label>
+            <input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" disabled required>
+          </div>
         </div>
         <p id="otpMessage" role="status"></p>
-        <button type="submit" class="btn btn-primary btn-block" id="otpSubmit">Lanjut</button>
-        <button type="button" class="link-btn" id="otpClose">Kembali ke login</button>
+        <button type="submit" class="wide primary" id="otpSubmit">Lanjut</button>
+        <button type="button" class="textlink" id="otpClose">Kembali ke halaman masuk</button>
       </form>
     </dialog>
-
-    <div
-      id="toastNotif"
-      class="toast-notif"
-      role="alert"
-      aria-live="polite"
-    ></div>
-
     <script src="js/app.js"></script>
-    <script type="module" src="js/login.js"></script>
+    <script type="module" src="js/login.js?v=cluster1"></script>
   </body>
 </html>

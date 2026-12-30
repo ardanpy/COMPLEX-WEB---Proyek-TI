@@ -1,31 +1,13 @@
+export { prepareMenu, showPage } from "./navigation-v2.js?v=cleanup1";
 import { api } from "./api.js";
 
 (function () {
   "use strict";
 
-  var ROUTES = {
-    "nav-beranda": "beranda.html",
-    "nav-keamanan": "keamanan.html",
-    "nav-sigap": "sigap.html",
-    "nav-komunitas": "komunitas.html",
-    "nav-lapor": "lapor.html",
-    "nav-kebersihan": "kebersihan.html",
-    "nav-fasilitas": "fasilitas.html",
-    "nav-notifikasi": "notifikasi.html",
-    "nav-profil": "profil.html",
-    btnAvatar: "profil.html",
-    btnMsg: "pesan.html",
-    btnSettings: "profil.html",
-    cardProfil: "profil.html",
-    menuSigap: "sigap.html",
-    menuKeamanan: "keamanan.html",
-    menuKebersihan: "kebersihan.html",
-    menuFasilitas: "fasilitas.html",
-  };
-
   let items = [];
   let count = 0;
   let revision = 0;
+  let loaded = false;
 
   function updateNotificationBadge() {
     var button = document.getElementById("btnNotif");
@@ -63,6 +45,7 @@ import { api } from "./api.js";
     try {
       const response = await api("/notifications");
       if (current !== revision) return;
+      loaded = true;
       items = response.notifications;
       count = response.unread;
       updateNotificationBadge();
@@ -73,6 +56,7 @@ import { api } from "./api.js";
   }
 
   window.ComplexNotifications = {
+    hasLoaded: () => loaded,
     getAll: () => items,
     getUnreadCount: () => count,
     refresh,
@@ -93,77 +77,8 @@ import { api } from "./api.js";
     ).toLowerCase();
   }
 
-  function syncLinksAndActiveState() {
-    var current = currentFileName();
-
-    Object.keys(ROUTES).forEach(function (id) {
-      var element = document.getElementById(id);
-      if (!element || id === "btnNotif") return;
-
-      var destination = ROUTES[id];
-      if (element.tagName === "A") {
-        element.setAttribute("href", destination);
-        element.removeAttribute("onclick");
-      }
-
-      if (id.indexOf("nav-") === 0) {
-        var isCurrentPage = destination.toLowerCase() === current;
-        element.classList.toggle("active", isCurrentPage);
-        if (isCurrentPage) {
-          element.setAttribute("aria-current", "page");
-        } else {
-          element.removeAttribute("aria-current");
-        }
-      }
-    });
-
-    updateNotificationBadge();
-  }
-
-  // Tangkap klik ikon lonceng sebelum onclick placeholder lama dijalankan.
-  document.addEventListener(
-    "click",
-    function (event) {
-      var origin = event.target;
-      var notificationButton =
-        origin && origin.closest ? origin.closest("#btnNotif") : null;
-
-      if (notificationButton) {
-        if (
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        )
-          return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        window.location.assign("notifikasi.html");
-        return;
-      }
-
-      var link = origin && origin.closest ? origin.closest("a[id], button[id]") : null;
-      if (!link || !Object.prototype.hasOwnProperty.call(ROUTES, link.id))
-        return;
-      if (
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      window.location.assign(ROUTES[link.id]);
-    },
-    true,
-  );
-
   function enableMenuSearch() {
-    const search = document.querySelector("#searchInput, #sigapMenuSearch, #topSearch");
+    const search = document.querySelector("#searchInput");
     if (!search) return;
     let options = document.getElementById(search.getAttribute("list"));
     if (!options) {
@@ -176,7 +91,6 @@ import { api } from "./api.js";
       ...Array.from(document.querySelectorAll("#sidebar .sidebar-nav-item[id]"))
         .filter(link => link.id !== "nav-logout" && !link.hidden && link.style.display !== "none")
         .map(link => ({ label: link.textContent.trim(), path: link.getAttribute("href") })),
-      { label: "Pesan", path: "pesan.html" },
     ];
     search.addEventListener("focus", () => {
       options.replaceChildren(...entries().map(item => new Option(item.label)));
@@ -198,10 +112,14 @@ import { api } from "./api.js";
     });
   }
 
-  syncLinksAndActiveState();
+  updateNotificationBadge();
   enableMenuSearch();
-  window.addEventListener("pageshow", refresh);
-  window.addEventListener("focus", refresh);
+  let refreshing;
+  function refreshOnReturn() {
+    if (!refreshing) refreshing = refresh().finally(() => { refreshing = null; });
+  }
+  window.addEventListener("pageshow", refreshOnReturn);
+  window.addEventListener("focus", refreshOnReturn);
 
   function selectRequestedNotificationCategory() {
     var current = currentFileName();

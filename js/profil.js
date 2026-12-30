@@ -18,7 +18,7 @@
     if (el.tagName === "SELECT") el.disabled = true;
     else el.readOnly = true;
     el.setAttribute("aria-readonly", "true");
-    el.title = "Hanya pengurus yang dapat mengubah data ini";
+    el.title = "Data identitas hanya dapat dibaca di Profil";
   }
 
   function phoneLocal(p) {
@@ -31,9 +31,17 @@
     var photo = $("profilePhoto");
     var label = { admin: "Admin", warga: "Warga", security: "Satpam" }[p.role] || "Pengguna";
     setText("profileRoleTitle", "Profil " + label);
-    document.querySelector(".profile-summary-caption").textContent =
-      p.role === "warga" ? "Anggota komunitas COMPLEX" : label + " COMPLEX";
-    document.querySelector(".profile-summary-badges").hidden = p.role !== "warga";
+    const resident = p.role === "warga";
+    const guard = p.role === "security";
+    document.querySelector(".profile-page-heading .profile-eyebrow").textContent = "AKUN " + label.toUpperCase();
+    document.querySelector(".profile-summary-caption").textContent = resident ? "Warga COMPLEX" : guard ? "Petugas keamanan" : "Pengurus kompleks";
+    document.querySelector(".profile-summary-badges").hidden = !resident;
+    ["pf-fg-blok", "pf-fg-norumah", "houseHelp"].forEach(id => $(id).hidden = !resident);
+    $("staffRole").hidden = resident;
+    $("roleLabel").value = label;
+    $("guardTime").hidden = !guard;
+    if (guard) $("shiftLabel").value = CX.user.guard_shift || "Belum dijadwalkan";
+    setText("accountNote", resident ? "Untuk koreksi nama, email, blok, atau nomor rumah, hubungi pengurus." : "Nama, email, dan jabatan mengikuti data akun terdaftar.");
     $("cxDeletePhoto").hidden = !p.photo;
     $("cxChoosePhoto").textContent = p.photo ? "Ubah foto" : "Tambah foto";
     photo.hidden = true;
@@ -65,12 +73,6 @@
     setText("profileSummaryTelp", phoneLocal(p.phone) || "Belum diisi");
     setText("profileSummaryEmail", p.email || "Belum diisi");
 
-    var filled = [p.name, p.phone, p.email, p.block, p.house_number].filter(Boolean).length;
-    setText("profileCompletionValue", filled + " dari 5 data");
-    var bar = $("profileCompletionBar");
-    if (bar) bar.style.width = filled * 20 + "%";
-    setText("profileResidenceValue", p.block && p.house_number ? "Blok " + p.block + ", No. " + p.house_number : "Alamat belum diisi");
-    setText("profileContactValue", p.phone ? "Kontak lengkap" : "Kontak belum lengkap");
   }
 
   function clearErrors() {
@@ -87,11 +89,11 @@
   function save(ev) {
     ev.preventDefault();
     clearErrors();
-    var name = $("profileNama").value.trim();
-    if (name.length < 2) return fail("pf-fg-nama", "pf-err-nama", "Nama lengkap minimal 2 karakter.");
+    var phone = $("profileTelp").value.trim();
+    if (!phone) return fail("pf-fg-telp", "pf-err-telp", "Nomor HP wajib diisi.");
     var btn = $("btnSaveProfile");
     btn.disabled = true;
-    CX.api("/api/profile", { method: "PATCH", body: { name: name, phone: $("profileTelp").value.trim() } })
+    CX.api("/api/profile", { method: "PATCH", body: { phone: phone } })
       .then(function (r) {
         btn.disabled = false;
         if (r.ok) {
@@ -137,145 +139,7 @@
       });
     });
     var jump = $("btnJumpToProfileForm");
-    if (jump) jump.addEventListener("click", function () { $("profileNama").focus(); });
-  }
-
-  /* ===== iuran rumah: daftar tagihan dan unggah bukti bayar */
-  function money(value) {
-    return "Rp " + Number(value).toLocaleString("id-ID");
-  }
-
-  function proofForm(bill, item) {
-    var amount = document.createElement("input");
-    amount.className = "form-input";
-    amount.type = "number";
-    amount.min = "1";
-    amount.value = String(bill.amount);
-    amount.setAttribute("aria-label", "Jumlah dibayar");
-
-    var paidOn = document.createElement("input");
-    paidOn.className = "form-input";
-    paidOn.type = "date";
-    paidOn.valueAsDate = new Date();
-    paidOn.setAttribute("aria-label", "Tanggal bayar");
-
-    var method = document.createElement("select");
-    method.className = "form-input";
-    method.setAttribute("aria-label", "Cara bayar");
-    [["transfer", "Transfer"], ["tunai", "Tunai"], ["qris", "QRIS"]].forEach(function (pair) {
-      var option = document.createElement("option");
-      option.value = pair[0];
-      option.textContent = pair[1];
-      method.appendChild(option);
-    });
-
-    var file = document.createElement("input");
-    file.className = "form-input";
-    file.type = "file";
-    file.accept = "image/jpeg,image/png,image/webp";
-    file.setAttribute("aria-label", "Foto bukti bayar");
-
-    var send = document.createElement("button");
-    send.className = "btn btn-primary";
-    send.type = "button";
-    send.textContent = "Kirim bukti bayar";
-    send.addEventListener("click", function () {
-      if (!file.files[0]) {
-        toast("Pilih foto bukti bayar terlebih dahulu.", "error");
-        return;
-      }
-      var data = new FormData();
-      data.append("photo", file.files[0]);
-      data.append("amount", amount.value);
-      data.append("paid_on", paidOn.value);
-      data.append("method", method.value);
-      send.disabled = true;
-      CX.api("/api/dues/" + encodeURIComponent(bill.id) + "/proof", { method: "POST", body: data })
-        .then(function (response) {
-          send.disabled = false;
-          if (!response.ok) {
-            toast((response.data && response.data.error) || "Bukti bayar gagal dikirim.", "error");
-            return;
-          }
-          toast("Bukti bayar terkirim. Menunggu verifikasi pengurus.", "success");
-          loadDues();
-        })
-        .catch(function () {
-          send.disabled = false;
-          toast("Bukti bayar gagal dikirim. Periksa koneksi.", "error");
-        });
-    });
-
-    item.appendChild(amount);
-    item.appendChild(paidOn);
-    item.appendChild(method);
-    item.appendChild(file);
-    item.appendChild(send);
-  }
-
-  function renderReview(bill, item) {
-    var file = document.createElement("a");
-    file.href = "/dues/proofs/" + encodeURIComponent(bill.proof_id) + "/photo";
-    file.target = "_blank";
-    file.rel = "noopener";
-    file.textContent = "Lihat foto bukti bayar";
-    var reason = document.createElement("input");
-    reason.className = "form-input";
-    reason.placeholder = "Alasan penolakan";
-    reason.setAttribute("aria-label", "Alasan penolakan");
-    item.append(file, reason);
-    ["diterima", "ditolak"].forEach(function (status) {
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = "btn btn-outline";
-      button.textContent = status === "diterima" ? "Terima bukti" : "Tolak bukti";
-      button.onclick = async function () {
-        button.disabled = true;
-        var response = await CX.api("/admin/dues/proofs/" + encodeURIComponent(bill.proof_id),
-          { method: "PATCH", body: { status: status, reason: reason.value.trim() } });
-        button.disabled = false;
-        if (response.ok) loadDues();
-        toast(response.ok ? "Bukti bayar diperbarui." : response.data.error, response.ok ? "success" : "error");
-      };
-      item.append(button);
-    });
-  }
-
-  function loadDues() {
-    var list = $("duesList");
-    if (!list) return;
-    CX.api("/api/dues").then(function (response) {
-      if (!response.ok) return;
-      list.textContent = "";
-      var bills = response.data.bills || [];
-      if (!bills.length) {
-        var empty = document.createElement("p");
-        empty.className = "status-empty";
-        empty.textContent = "Belum ada tagihan iuran untuk rumah Anda.";
-        list.appendChild(empty);
-        return;
-      }
-      bills.forEach(function (bill) {
-        var item = document.createElement("article");
-        item.className = "status-item";
-        var title = document.createElement("h3");
-        title.textContent = "Periode " + bill.period.slice(0, 7) + " · " + money(bill.amount);
-        var info = document.createElement("p");
-        info.className = "status-routing";
-        info.textContent =
-          "Jatuh tempo " +
-          bill.due_date +
-          " · " +
-          bill.status +
-          (bill.proof_status ? " · bukti " + bill.proof_status.toLowerCase() : "") +
-          (bill.reject_reason ? " · alasan: " + bill.reject_reason : "");
-        item.appendChild(title);
-        item.appendChild(info);
-        if (CX.user.role === "warga" && bill.status_raw === "belum_dibayar") proofForm(bill, item);
-        if (CX.isAdmin && bill.proof_status === "menunggu") renderReview(bill, item);
-        list.appendChild(item);
-      });
-    });
+    if (jump) jump.addEventListener("click", function () { $("tabProfileDetails").click(); $("profileTelp").focus(); });
   }
 
   /* ===== ubah password */
@@ -312,6 +176,7 @@
   }
 
   function init() {
+    lockField("profileNama");
     lockField("profileEmail");
     lockField("profileBlok");
     lockField("profileNoRumah");
@@ -366,8 +231,7 @@
     if (reset) reset.addEventListener("click", function () { if (profile) fill(profile); clearErrors(); });
     fill(CX.user);
     loadActivity();
-    if (CX.user.role !== "security") loadDues();
-    else $("iuran").hidden = true;
+
 
     var toggle = $("btnUbahPassword");
     if (toggle) {
@@ -381,10 +245,6 @@
     var passwordForm = $("passwordForm");
     if (passwordForm) passwordForm.addEventListener("submit", changePassword);
 
-    if (window.location.hash === "#iuran") {
-      var target = $("iuran");
-      if (target) target.scrollIntoView({ behavior: "smooth" });
-    }
   }
   init();
 })();

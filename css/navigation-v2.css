@@ -44,12 +44,7 @@
     object-fit: contain;
 }
 
-.cx-shell.cx-logo-original:not(.cx-shell-collapsed) .cx-shell-brand {
-    display: none;
-}
-
 .cx-shell-backdrop,
-.cx-shell-bottom,
 .cx-drawer-close {
     display: none;
 }
@@ -72,7 +67,7 @@
 .cx-shell :is(
     .cx-shell-toggle,
     .cx-shell-brand,
-    .cx-shell-bottom a
+    .cx-drawer-close
 ):focus-visible {
     outline: 3px solid #4376ae;
     outline-offset: 3px;
@@ -89,10 +84,6 @@
 #homeContent.cx-resident-home > * {
     grid-column: 1 / -1;
     min-width: 0;
-}
-
-#homeContent.cx-resident-home .cx-home-quick {
-    display: none !important;
 }
 
 #homeContent.cx-resident-home .row-cards {
@@ -312,53 +303,6 @@
         max-width: none !important;
     }
 
-    .cx-shell .cx-shell-bottom {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: 900;
-        display: flex;
-        justify-content: space-around;
-        align-items: stretch;
-        background: #fff;
-        border-top: 1px solid #dce4ef;
-        padding: 6px 4px calc(
-            6px + env(safe-area-inset-bottom, 0px)
-        );
-        box-shadow: 0 -4px 16px #1738580b;
-    }
-
-    .cx-shell .cx-shell-bottom a {
-        display: flex;
-        flex: 1 1 0;
-        min-width: 0;
-        min-height: 48px;
-        align-items: center;
-        justify-content: center;
-        flex-direction: column;
-        gap: 4px;
-        font-size: 11px;
-        color: #53657a;
-        text-decoration: none;
-    }
-
-    .cx-shell .cx-shell-bottom a svg {
-        width: 22px;
-        height: 22px;
-    }
-
-    .cx-shell .cx-shell-bottom a[aria-current=page] {
-        color: #173858;
-        font-weight: 700;
-    }
-
-    .cx-shell .cx-shell-bottom a.cx-emergency-link {
-        color: #a92334;
-        font-weight: 700;
-    }
-
-
 }
 
 @media (max-width: 600px) {
@@ -425,31 +369,9 @@
     box-sizing: border-box;
 }
 
-/* Hapus breadcrumb dan tombol kembali lama */
-
-.cx-shell .cx-remove-breadcrumb,
-.cx-shell .breadcrumb,
-.cx-shell .breadcrumbs,
-.cx-shell .page-breadcrumb,
-.cx-shell [aria-label="Breadcrumb"] {
-    display: none !important;
-}
-
-/* SIGAP warga diakses melalui Beranda */
-
-.cx-role-warga .cx-resident-sigap-nav {
-    display: none !important;
-}
-
 /* Halaman SIGAP lama untuk pemantauan */
 
 .cx-role-warga #sigapPanicBtn {
-    display: none !important;
-}
-
-/* Hilangkan Menu Cepat dari Beranda warga */
-
-#homeContent.cx-resident-home .cx-home-quick {
     display: none !important;
 }
 
@@ -628,29 +550,6 @@
     border: 0 !important;
 }
 
-/* Breadcrumb tidak ditampilkan pada seluruh
-   halaman, termasuk sebelum JavaScript dimuat. */
-
-.dashboard-body .breadcrumb,
-.dashboard-body .breadcrumbs,
-.dashboard-body .page-breadcrumb,
-.dashboard-body .sigap-breadcrumb-row,
-.dashboard-body [aria-label="Breadcrumb"],
-.dashboard-body [aria-label="Lokasi halaman"],
-#sigapBody #btnBack {
-    display: none !important;
-}
-
-/* SIGAP warga cukup diakses dari Beranda. */
-
-.cx-role-warga .cx-resident-sigap-nav {
-    display: none !important;
-}
-
-.cx-role-warga #sigapPanicBtn {
-    display: none !important;
-}
-
 /* Tombol bulat tetap terlihat saat alarm aktif. */
 
 #homeSigapResident.cx-sigap-active #homeSigapOpen {
@@ -690,28 +589,6 @@
 
 
 /* COMPLEX STAFF POLISH FIX */
-
-/* Desktop tanpa hamburger. */
-
-@media (min-width: 901px) {
-    .cx-shell .cx-shell-toggle {
-        display: none !important;
-    }
-
-    .cx-shell .cx-shell-controls:not(:has(.cx-shell-brand)) {
-        display: none !important;
-    }
-}
-
-/* Mobile tetap memiliki akses seluruh menu. */
-
-@media (max-width: 900px) {
-    .cx-shell .cx-shell-toggle {
-        padding: 10px 14px;
-        font-size: 13px;
-        font-weight: 700;
-    }
-}
 
 /* Banner sambutan semua role. */
 
@@ -832,11 +709,6 @@
 
 /* COMPLEX SIDEBAR ONLY */
 
-/* Tidak menggunakan navigasi bawah. */
-.cx-shell .cx-shell-bottom {
-    display: none !important;
-}
-
 /* Sidebar tetap menjadi navigasi utama. */
 .cx-shell .cx-shell-controls {
     display: flex !important;
@@ -886,12 +758,6 @@
     display: block;
     width: 23px;
     height: 23px;
-}
-
-/* Navbar bawah tetap dinonaktifkan */
-
-.cx-shell .cx-shell-bottom {
-    display: none !important;
 }
 
 @media (max-width: 900px) {
@@ -1258,11 +1124,6 @@
             minmax(0, 1fr) !important;
     }
 
-    /* Navbar bawah tetap tidak digunakan. */
-
-    .cx-shell .cx-shell-bottom {
-        display: none !important;
-    }
 }
 
 /* Layar HP berukuran kecil. */
@@ -1291,36 +1152,6 @@
 }
 
 
-/* COMPLEX SIMPLE HEADER */
-
-/* Hilangkan Pesan dari navigasi. */
-.cx-shell a[href="pesan.html"],
-.cx-shell a[href="./pesan.html"],
-.cx-shell a[href^="pesan.html?"],
-.cx-shell a[href^="pesan.html#"],
-.cx-shell a[href$="/pesan.html"],
-.cx-shell #nav-pesan,
-.cx-shell .cx-header-removed {
-    display: none !important;
-}
-
-/* Ikon pengaturan yang menduplikasi profil. */
-.cx-shell .cx-shell-top
-    :is(a, button)[aria-label="Pengaturan" i],
-.cx-shell .cx-shell-top
-    :is(a, button)[title="Pengaturan" i],
-.cx-shell .cx-shell-top
-    :is(a, button)[aria-label="Settings" i],
-.cx-shell .cx-shell-top
-    :is(a, button)[title="Settings" i] {
-    display: none !important;
-}
-
-/* Navbar bawah tetap tidak digunakan. */
-.cx-shell .cx-shell-bottom {
-    display: none !important;
-}
-
 /* Header HP menjadi lebih ringkas. */
 @media (max-width: 900px) {
 
@@ -1347,4 +1178,42 @@
         flex: 1 1 100% !important;
         width: 100% !important;
     }
+}
+
+/* Sembunyikan konten sampai peran pengguna dan menu siap. */
+.cx-shell #sidebar [hidden] { display: none !important; }
+body.cx-loading { overflow: hidden; }
+body.cx-loading > .cx-shell-content,
+body.cx-loading > #sidebar { visibility: hidden !important; }
+
+#cxBoot {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-content: start;
+    align-items: center;
+    gap: 16px;
+    padding: clamp(18px, 5vw, 56px);
+    background: #f4f7fc;
+    color: #334f72;
+    font: 600 0.95rem/1.5 system-ui, sans-serif;
+}
+#cxBoot::after {
+    content: "";
+    grid-column: 1 / -1;
+    height: clamp(112px, 20vh, 185px);
+    border-radius: 18px;
+    background: #e2ebf6;
+    box-shadow: 0 calc(clamp(112px, 20vh, 185px) + 18px) 0 #eaf0f8;
+}
+#cxBoot a {
+    color: #174474;
+    animation: cx-retry 0s 7s both;
+}
+#cxBoot noscript { grid-column: 1 / -1; }
+@keyframes cx-retry {
+    from { visibility: hidden; }
+    to { visibility: visible; }
 }

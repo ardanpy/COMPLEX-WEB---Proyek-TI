@@ -4,6 +4,14 @@
   const $ = id => document.getElementById(id);
   const { api, user } = window.CX;
   const staff = user.role === "security" || user.role === "admin";
+  if (staff && new URLSearchParams(location.search).has("buku")) {
+    const main = document.querySelector("main");
+    main.textContent = "Memuat Buku Tamu…";
+    import("./gate.js").then(m => m.openBook(main, user.role)).catch(() => {
+      main.textContent = "Buku Tamu gagal dimuat. Coba muat ulang halaman.";
+    });
+    return;
+  }
   let reportRows = [];
 
   const labels = {

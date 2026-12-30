@@ -62,6 +62,11 @@
   }
 
   function render() {
+    if (!window.ComplexNotifications.hasLoaded()) {
+      list.textContent = "Memuat notifikasi…";
+      if (markAllButton) markAllButton.disabled = true;
+      return;
+    }
     var all = window.ComplexNotifications.getAll();
     var filtered = all.filter(function (item) {
       return item.category === activeCategory;
@@ -136,7 +141,17 @@
             showToast(error.message);
             return;
           }
-          if (item.link) {
+          if (item.arrival || item.link === "tamu.html") {
+            try {
+              const { showArrival } = await import("./gate.js");
+              await showArrival(item);
+            } catch (error) { showToast(error.message); }
+            button.disabled = false;
+            return;
+          }
+          if (item.gate) {
+            window.location.assign("keamanan.html?buku=1");
+          } else if (item.link) {
             window.location.assign(item.link);
           } else {
             showToast("Notifikasi ditandai sudah dibaca.");
@@ -174,7 +189,20 @@
   }
 
   window.addEventListener("cx:notifications-changed", render);
-  window.addEventListener("cx:notifications-error", event => showToast(event.detail));
+  window.addEventListener("cx:notifications-error", event => {
+    if (!window.ComplexNotifications.hasLoaded()) {
+      list.textContent = "Notifikasi gagal dimuat. ";
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "Coba lagi";
+      retry.onclick = () => {
+        render();
+        window.ComplexNotifications.refresh();
+      };
+      list.append(retry);
+    }
+    showToast(event.detail);
+  });
 
   setActiveTab(activeCategory);
 })();

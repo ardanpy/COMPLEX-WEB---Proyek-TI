@@ -36,12 +36,24 @@ class ProfileController extends Controller
 
     public function show(Request $request): array
     {
-        return ['profile' => $this->asUser($request, fn () => $this->currentProfile())];
+        return ['profile' => $this->asUser($request, function () {
+            $p = $this->currentProfile();
+            if ($p && $p->role === 'security') {
+                $p->guard_shift = Database::scalar("select
+                    to_char(case when g.slot = 1 then c.shift_start else c.shift_start + c.shift_hours * interval '1 hour' end, 'HH24:MI')
+                    || ' - ' ||
+                    to_char(case when g.slot = 1 then c.shift_start + c.shift_hours * interval '1 hour' else c.shift_start end, 'HH24:MI')
+                    from v_guard_contacts g cross join security_shift_config c
+                    where c.id and c.configured and g.user_id = app_uid() limit 1");
+            }
+            return $p;
+        })];
     }
 
     public function update(Request $request): array
     {
-        $data = $request->validate(['name' => 'required|string|min:2|max:100', 'phone' => 'present|nullable|regex:/^[0-9+ ()-]+$/']);
+        abort_if(array_diff(array_keys($request->all()), ['phone']) !== [], 422, 'Hanya nomor HP yang dapat diubah lewat profil.');
+        $data = $request->validate(['phone' => 'required|string|max:32|regex:/^[0-9+ ()-]+$/']);
         $phone = preg_replace('/\D/', '', $data['phone'] ?? '') ?: null;
         if ($phone !== null && str_starts_with($phone, '0')) {
             $phone = '62'.substr($phone, 1);
@@ -49,8 +61,8 @@ class ProfileController extends Controller
         abort_if($phone !== null && (strlen($phone) < 8 || strlen($phone) > 15), 422, 'Nomor telepon harus 8 sampai 15 digit.');
         abort_if($data['phone'] !== null && $phone === null, 422, 'Nomor telepon tidak valid.');
 
-        return $this->asUser($request, function () use ($data, $phone) {
-            Database::update('update users set full_name = ?, phone = ? where id = app_uid()', [$data['name'], $phone]);
+        return $this->asUser($request, function () use ($phone) {
+            Database::update('update users set phone = ? where id = app_uid()', [$phone]);
             return ['ok' => true, 'profile' => $this->currentProfile()];
         });
     }
@@ -114,7 +126,11 @@ class ProfileController extends Controller
 
     public function bills(Request $request): array
     {
-        return ['bills' => $this->asUser($request, fn () => Database::select(self::BILLS.' order by d.period desc, d.id limit 100'))];
+        $data = $request->validate(['offset' => 'sometimes|integer|min:0']);
+        $rows = $this->asUser($request, fn () => Database::select(
+            self::BILLS.' order by d.period desc, d.id limit 101 offset ?', [(int) ($data['offset'] ?? 0)]
+        ));
+        return ['bills' => array_slice($rows, 0, 100), 'has_more' => count($rows) > 100];
     }
 
     public function uploadProof(Request $request, string $id)

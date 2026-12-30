@@ -26,7 +26,7 @@ function showStage(value, detail = "") {
   next.textContent = {
     request: "Kirim OTP",
     verify: "Verifikasi OTP",
-    password: "Simpan password",
+    password: "Simpan kata sandi",
   }[value];
   message.textContent = detail;
 }
@@ -36,13 +36,18 @@ function openOtp(flow, address, stage, detail) {
   purpose = flow;
   ticket = undefined;
   otpEmail.value = address;
-  byId("otpTitle").textContent = flow === "activation" ? "Aktivasi akun" : "Lupa password";
+  byId("otpTitle").textContent = flow === "activation" ? "Aktivasi akun" : "Lupa kata sandi";
   showStage(stage, detail);
   dialog.showModal();
   (stage === "request" ? otpEmail : otpCode).focus();
 }
 
-byId("toggleLoginPass").onclick = () => togglePasswordField("loginPassword", "eyeIconLogin");
+const toggle = byId("toggleLoginPass");
+toggle.onclick = () => {
+  togglePasswordField("loginPassword", "eyeIconLogin");
+  toggle.setAttribute("aria-label", password.type === "password"
+    ? "Tampilkan kata sandi" : "Sembunyikan kata sandi");
+};
 byId("btnLupaPassword").onclick = () => openOtp("password_reset", email.value, "request");
 byId("otpClose").onclick = () => dialog.close();
 dialog.addEventListener("cancel", event => {
@@ -58,6 +63,7 @@ form.onsubmit = async event => {
   const submit = byId("btnSignIn");
   if (submit.disabled) return;
   submit.disabled = true;
+  byId("toastNotif").textContent = "";
   const address = email.value.trim();
   const remember = byId("rememberMe").checked;
   try {
@@ -65,16 +71,18 @@ form.onsubmit = async event => {
       body: { email: address, password: password.value, remember },
     });
     password.value = "";
+    if (password.type === "text") toggle.click();
     if (result.next === "otp") {
       openOtp("activation", address, "verify", result.message);
     } else if (result.ok && result.csrf) {
       saveCsrf(result.csrf, remember);
       location.replace("beranda.html");
     } else {
-      throw new Error("Respons login tidak lengkap.");
+      throw new Error("Respons masuk tidak lengkap.");
     }
   } catch (error) {
-    showToast(error.message, "warning");
+    byId("toastNotif").className = "warning";
+    byId("toastNotif").textContent = error.message;
   } finally {
     submit.disabled = false;
   }
@@ -101,14 +109,15 @@ otpForm.onsubmit = async event => {
       showStage("password");
       newPassword.focus();
     } else {
-      if (newPassword.value !== confirmation.value) throw new Error("Password baru belum sama.");
+      if (newPassword.value !== confirmation.value) throw new Error("Kedua kata sandi belum sama.");
       const result = await api("/auth/set-password", {
         body: { ticket, password: newPassword.value },
       });
       dialog.close();
       email.value = emailAddress;
       password.focus();
-      showToast(result.message || "Password disimpan. Silakan login.", "success");
+      byId("toastNotif").className = "success";
+      byId("toastNotif").textContent = result.message || "Kata sandi disimpan. Silakan masuk.";
     }
   } catch (error) {
     message.textContent = error.message;
@@ -116,3 +125,5 @@ otpForm.onsubmit = async event => {
     next.disabled = byId("otpClose").disabled = false;
   }
 };
+
+byId("btnSignIn").disabled = false;
